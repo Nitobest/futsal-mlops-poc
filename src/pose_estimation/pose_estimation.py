@@ -119,7 +119,7 @@ def calculate_player_score(candidate, ball_pos, width, height, frame_idx, proces
         ball_score = 0
         if ball_pos is not None:
             distances = []
-            relevant_keypoints = [16, 17]
+            relevant_keypoints = [15, 16]
             
             for foot_idx in relevant_keypoints:
                 if len(keypoints) > foot_idx and keypoints[foot_idx][0] > 0:
@@ -159,7 +159,7 @@ def calculate_player_score(candidate, ball_pos, width, height, frame_idx, proces
         ball_score = 0
         if ball_pos is not None:
             distances = []
-            relevant_keypoints = [16, 17]
+            relevant_keypoints = [15, 16]
             
             for foot_idx in relevant_keypoints:
                 if len(keypoints) > foot_idx and keypoints[foot_idx][0] > 0:
