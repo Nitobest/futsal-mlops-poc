@@ -41,6 +41,7 @@ htmlcov/
 .coverage
 .coverage.*
 .cache
+*.cache
 nosetests.xml
 coverage.xml
 *.cover
@@ -152,4 +153,10 @@ models/*.pt
 
 # Data files (usually large)
 runs/
-data/
+data/annotated/
+data/raw_goal/
+data/raw_players/
+data/annotations/
+
+*.mp4
+*.mov
