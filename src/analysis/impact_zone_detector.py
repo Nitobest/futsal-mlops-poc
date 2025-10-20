@@ -1,0 +1,115 @@
+import os
+import cv2
+import json
+import logging
+from pathlib import Path
+
+project_root = Path(__file__).parent.parent.parent
+
+logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
+
+VIDEO_FOLDER = project_root / "runs" / "detect" / "predict"
+LABELS_FOLDER = os.path.join(VIDEO_FOLDER, "labels")
+COORDS_PATH = project_root / "data" / "annotations"
+OUTPUT_FOLDER = project_root / "data" / "processed" / "impact_zones"
+
+
+if not os.path.exists(OUTPUT_FOLDER):
+    os.makedirs(OUTPUT_FOLDER)
+
+
+def get_zone(px, py, goal):
+    tl, tr = goal["top_left"], goal["top_right"]
+    bl, br = goal["bottom_left"], goal["bottom_right"]
+
+    x_min, x_max = min(tl[0], tr[0]), max(bl[0], br[0])
+    y_min, y_max = min(tl[1], bl[1]), max(tr[1], br[1])
+
+    if not (x_min <= px <= x_max and y_min <= py <= y_max):
+        return "out_of_goal"
+
+    zone_width = (x_max - x_min) / 3
+    zone_height = (y_max - y_min) / 3
+
+    col = int((px - x_min) // zone_width)
+    row = int((py - y_min) // zone_height)
+
+    zone_map = {
+        (0, 0): "upper_left", (0, 1): "upper_center", (0, 2): "upper_right",
+        (1, 0): "middle_left", (1, 1): "center",       (1, 2): "middle_right",
+        (2, 0): "lower_left", (2, 1): "lower_center", (2, 2): "lower_right"
+    }
+
+    return zone_map.get((row, col), "unknown")
+
+
+for video_file in os.listdir(VIDEO_FOLDER):
+    if not video_file.endswith(".mp4"):
+        continue
+
+    name = os.path.splitext(video_file)[0]
+    coords_path = COORDS_PATH / f"{name}_goal_coordinates.json"
+
+    if not os.path.isfile(coords_path):
+        logging.info(f"⚠️ No se encontró archivo de coordenadas para: {video_file}")
+        continue
+
+    with open(coords_path) as f:
+        goal = json.load(f)
+
+    label_files = sorted([
+        f for f in os.listdir(LABELS_FOLDER)
+        if f.startswith(name + "_") and f.endswith(".txt")
+    ])
+    video_path = os.path.join(VIDEO_FOLDER, video_file)
+
+    if not label_files:
+        logging.info(f"⚠️ No se encontraron etiquetas para: {video_file}")
+        continue
+
+    cap = cv2.VideoCapture(video_path)
+    width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+    height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+    cap.release()
+
+    detections = []
+    for lf in label_files:
+        with open(os.path.join(LABELS_FOLDER, lf)) as f:
+            for line in f:
+                if line.startswith("32 "):
+                    detections.append((lf, line.strip()))
+
+    if not detections:
+        logging.error(f"❌ No se detectó el balón en {video_file}")
+        continue
+
+    _, last_line = detections[-1]
+    _, x_center, y_center, _, _ = map(float, last_line.split())
+
+    px = int(x_center * width)
+    py = int(y_center * height)
+
+    zone = get_zone(px, py, goal)
+
+    cap = cv2.VideoCapture(video_path)
+    cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
+    ret, frame = cap.read()
+    cap.release()
+
+    if ret:
+        cv2.circle(frame, (px, py), 10, (0, 255, 0), -1)
+        cv2.putText(frame, zone, (px + 10, py - 10), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 0, 255), 2)
+
+        frame_output_path = os.path.join(OUTPUT_FOLDER, name + "_impact_frame.jpg")
+        cv2.imwrite(frame_output_path, frame)
+
+    result = {
+        "ball_center": [px, py],
+        "zone": zone
+    }
+
+    output_json_path = os.path.join(OUTPUT_FOLDER, f"{name}_impact_zone.json")
+    with open(output_json_path, "w") as f:
+        json.dump(result, f, indent=4)
+
+    logging.info(f"✅ Zona de impacto guardada en: {output_json_path}")
