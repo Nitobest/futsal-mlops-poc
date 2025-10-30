@@ -154,9 +154,3 @@ models/*.pt
 # Data files (usually large)
 runs/
 data/annotated/
-data/raw_goal/
-data/raw_players/
-data/annotations/
-
-*.mp4
-*.mov
