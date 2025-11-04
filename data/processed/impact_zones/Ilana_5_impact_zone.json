@@ -1,7 +1,12 @@
 {
+    "zone": "out_of_goal",
+    "outcome": "miss",
     "ball_center": [
-        228,
-        587
+        290,
+        609
     ],
-    "zone": "out_of_goal"
+    "frame_index": 12,
+    "nearest_zone": "out_of_goal",
+    "inside_goal": false,
+    "inside_extended": false
 }

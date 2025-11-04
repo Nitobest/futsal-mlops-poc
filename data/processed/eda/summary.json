@@ -1,0 +1,378 @@
+{
+  "total_frames": 7052,
+  "goal_frames": 6316,
+  "goal_frame_rate": 0.89563244469654,
+  "zone_distribution_frames": {
+    "out_of_goal": 736,
+    "upper_right": 1133,
+    "upper_left": 1240,
+    "lower_right": 373,
+    "upper_center": 1228,
+    "middle_left": 360,
+    "lower_left": 902,
+    "lower_center": 599,
+    "center": 389,
+    "middle_right": 92
+  },
+  "zone_distribution_videos": {
+    "out_of_goal": 10,
+    "upper_right": 13,
+    "upper_left": 18,
+    "lower_right": 6,
+    "upper_center": 16,
+    "middle_left": 6,
+    "lower_left": 12,
+    "lower_center": 9,
+    "center": 5,
+    "middle_right": 1
+  },
+  "frames_per_video_summary": {
+    "total_videos": 96,
+    "average_frames": 73.45833333333333,
+    "std_frames": 17.3619055373795,
+    "min_frames": 32,
+    "max_frames": 129,
+    "average_duration_seconds": 2.448611111111111,
+    "std_duration_seconds": 0.5787301845793166,
+    "min_duration_seconds": 1.0666666666666667,
+    "max_duration_seconds": 4.3,
+    "fps_assumption": 30.0
+  },
+  "frames_per_video_by_zone": {
+    "out_of_goal": {
+      "videos": 10,
+      "average_frames": 73.6,
+      "std_frames": 10.57544325312183,
+      "min_frames": 56,
+      "max_frames": 89,
+      "average_duration_seconds": 2.453333333333334,
+      "std_duration_seconds": 0.35251477510406093,
+      "min_duration_seconds": 1.8666666666666667,
+      "max_duration_seconds": 2.966666666666667
+    },
+    "upper_right": {
+      "videos": 13,
+      "average_frames": 87.15384615384616,
+      "std_frames": 23.3364889384914,
+      "min_frames": 38,
+      "max_frames": 129,
+      "average_duration_seconds": 2.905128205128205,
+      "std_duration_seconds": 0.77788296461638,
+      "min_duration_seconds": 1.2666666666666666,
+      "max_duration_seconds": 4.3
+    },
+    "upper_left": {
+      "videos": 18,
+      "average_frames": 68.88888888888889,
+      "std_frames": 13.353688166732102,
+      "min_frames": 40,
+      "max_frames": 86,
+      "average_duration_seconds": 2.2962962962962963,
+      "std_duration_seconds": 0.44512293889107013,
+      "min_duration_seconds": 1.3333333333333333,
+      "max_duration_seconds": 2.8666666666666667
+    },
+    "lower_right": {
+      "videos": 6,
+      "average_frames": 62.166666666666664,
+      "std_frames": 15.983498435017982,
+      "min_frames": 36,
+      "max_frames": 86,
+      "average_duration_seconds": 2.0722222222222224,
+      "std_duration_seconds": 0.532783281167266,
+      "min_duration_seconds": 1.2,
+      "max_duration_seconds": 2.8666666666666667
+    },
+    "upper_center": {
+      "videos": 16,
+      "average_frames": 76.75,
+      "std_frames": 15.225389978585113,
+      "min_frames": 44,
+      "max_frames": 102,
+      "average_duration_seconds": 2.5583333333333336,
+      "std_duration_seconds": 0.5075129992861704,
+      "min_duration_seconds": 1.4666666666666666,
+      "max_duration_seconds": 3.4
+    },
+    "middle_left": {
+      "videos": 6,
+      "average_frames": 60.0,
+      "std_frames": 16.0312195418814,
+      "min_frames": 35,
+      "max_frames": 80,
+      "average_duration_seconds": 1.9999999999999998,
+      "std_duration_seconds": 0.5343739847293798,
+      "min_duration_seconds": 1.1666666666666667,
+      "max_duration_seconds": 2.6666666666666665
+    },
+    "lower_left": {
+      "videos": 12,
+      "average_frames": 75.16666666666667,
+      "std_frames": 12.184917817622827,
+      "min_frames": 43,
+      "max_frames": 90,
+      "average_duration_seconds": 2.5055555555555555,
+      "std_duration_seconds": 0.4061639272540942,
+      "min_duration_seconds": 1.4333333333333333,
+      "max_duration_seconds": 3.0
+    },
+    "lower_center": {
+      "videos": 9,
+      "average_frames": 66.55555555555556,
+      "std_frames": 16.40535895581489,
+      "min_frames": 32,
+      "max_frames": 82,
+      "average_duration_seconds": 2.218518518518519,
+      "std_duration_seconds": 0.546845298527163,
+      "min_duration_seconds": 1.0666666666666667,
+      "max_duration_seconds": 2.7333333333333334
+    },
+    "center": {
+      "videos": 5,
+      "average_frames": 77.8,
+      "std_frames": 12.655433615645101,
+      "min_frames": 60,
+      "max_frames": 98,
+      "average_duration_seconds": 2.593333333333333,
+      "std_duration_seconds": 0.42184778718816995,
+      "min_duration_seconds": 2.0,
+      "max_duration_seconds": 3.2666666666666666
+    },
+    "middle_right": {
+      "videos": 1,
+      "average_frames": 92.0,
+      "std_frames": 0.0,
+      "min_frames": 92,
+      "max_frames": 92,
+      "average_duration_seconds": 3.066666666666667,
+      "std_duration_seconds": 0.0,
+      "min_duration_seconds": 3.066666666666667,
+      "max_duration_seconds": 3.066666666666667
+    }
+  },
+  "frames_per_video_by_score": {
+    "0": {
+      "videos": 10,
+      "average_frames": 73.6,
+      "std_frames": 10.57544325312183,
+      "min_frames": 56,
+      "max_frames": 89,
+      "average_duration_seconds": 2.453333333333334,
+      "std_duration_seconds": 0.35251477510406093,
+      "min_duration_seconds": 1.8666666666666667,
+      "max_duration_seconds": 2.966666666666667
+    },
+    "5": {
+      "videos": 49,
+      "average_frames": 74.44897959183673,
+      "std_frames": 18.719259125939608,
+      "min_frames": 36,
+      "max_frames": 129,
+      "average_duration_seconds": 2.4816326530612245,
+      "std_duration_seconds": 0.6239753041979869,
+      "min_duration_seconds": 1.2,
+      "max_duration_seconds": 4.3
+    },
+    "2": {
+      "videos": 16,
+      "average_frames": 76.75,
+      "std_frames": 15.225389978585113,
+      "min_frames": 44,
+      "max_frames": 102,
+      "average_duration_seconds": 2.5583333333333336,
+      "std_duration_seconds": 0.5075129992861704,
+      "min_duration_seconds": 1.4666666666666666,
+      "max_duration_seconds": 3.4
+    },
+    "3": {
+      "videos": 7,
+      "average_frames": 64.57142857142857,
+      "std_frames": 18.59229596870045,
+      "min_frames": 35,
+      "max_frames": 92,
+      "average_duration_seconds": 2.1523809523809523,
+      "std_duration_seconds": 0.6197431989566817,
+      "min_duration_seconds": 1.1666666666666667,
+      "max_duration_seconds": 3.066666666666667
+    },
+    "1": {
+      "videos": 14,
+      "average_frames": 70.57142857142857,
+      "std_frames": 16.101083751076622,
+      "min_frames": 32,
+      "max_frames": 98,
+      "average_duration_seconds": 2.3523809523809525,
+      "std_duration_seconds": 0.5367027917025541,
+      "min_duration_seconds": 1.0666666666666667,
+      "max_duration_seconds": 3.2666666666666666
+    }
+  },
+  "top_goal_vs_miss_features": [
+    [
+      "right_wrist_y",
+      -45.21717159014838
+    ],
+    [
+      "right_elbow_y",
+      -42.1880029931541
+    ],
+    [
+      "right_shoulder_y",
+      -38.751151496258444
+    ],
+    [
+      "left_shoulder_y",
+      -37.29401186744974
+    ],
+    [
+      "right_eye_y",
+      -36.267026160825935
+    ],
+    [
+      "left_elbow_y",
+      -36.21376407045682
+    ],
+    [
+      "left_eye_y",
+      -36.19389377979701
+    ],
+    [
+      "nose_y",
+      -35.982071229591384
+    ],
+    [
+      "center_mass_y",
+      -35.48150097721884
+    ],
+    [
+      "left_wrist_y",
+      -35.418277069962755
+    ]
+  ],
+  "top_high_score_vs_low_features": [
+    [
+      "right_wrist_y",
+      -28.036522874702882
+    ],
+    [
+      "left_wrist_y",
+      -28.024639926900022
+    ],
+    [
+      "left_elbow_y",
+      -25.754379114083804
+    ],
+    [
+      "right_elbow_y",
+      -25.320603375525252
+    ],
+    [
+      "left_shoulder_y",
+      -25.14926111195473
+    ],
+    [
+      "left_eye_y",
+      -24.925451225136044
+    ],
+    [
+      "right_shoulder_y",
+      -24.622054414413128
+    ],
+    [
+      "right_eye_y",
+      -24.617397847162692
+    ],
+    [
+      "nose_y",
+      -24.58321034418543
+    ],
+    [
+      "center_mass_y",
+      -24.392690946389962
+    ]
+  ],
+  "top_correlations_zone_value": [
+    [
+      "right_wrist_y",
+      -0.14656991565238686
+    ],
+    [
+      "right_elbow_y",
+      -0.14569431753316417
+    ],
+    [
+      "right_shoulder_y",
+      -0.14501119278971597
+    ],
+    [
+      "left_shoulder_y",
+      -0.1447052315194756
+    ],
+    [
+      "left_eye_y",
+      -0.1440029835548263
+    ],
+    [
+      "nose_y",
+      -0.14311793014193372
+    ],
+    [
+      "right_eye_y",
+      -0.14305291173969006
+    ],
+    [
+      "center_mass_y",
+      -0.14158400929079584
+    ],
+    [
+      "left_elbow_y",
+      -0.14005666217034085
+    ],
+    [
+      "left_hip_y",
+      -0.1336372183892856
+    ]
+  ],
+  "top_correlations_goal": [
+    [
+      "right_elbow_y",
+      -0.10602789207783406
+    ],
+    [
+      "right_wrist_y",
+      -0.10478900744950145
+    ],
+    [
+      "right_shoulder_y",
+      -0.1005098733247078
+    ],
+    [
+      "left_shoulder_y",
+      -0.09523738692070453
+    ],
+    [
+      "right_eye_y",
+      -0.09352870327931949
+    ],
+    [
+      "left_eye_y",
+      -0.09301990165847428
+    ],
+    [
+      "nose_y",
+      -0.09241933863687989
+    ],
+    [
+      "center_mass_y",
+      -0.08833364838669477
+    ],
+    [
+      "left_elbow_y",
+      -0.08751803460447817
+    ],
+    [
+      "right_hip_y",
+      -0.07931492065364408
+    ]
+  ]
+}

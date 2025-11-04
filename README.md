@@ -132,5 +132,76 @@ The system processes videos of futsal shots to:
 - Biomechanical reports with scoring patterns and recommendations
 - Predictions with confidence scores
 
+## Exploratory Analysis & Impact Detection Enhancements
+
+After the original pipeline was set up, we added an exploratory analytics workflow and improved ball-impact classification. Use this section as the canonical reference for running the new code and understanding the outputs.
+
+### Updated Ball/Impact Processing
+1. **Ball detections**  
+   ```
+   python3 src/detection/object_detection.py
+   ```
+   - Searches for `models/yolo11x.pt`; if absent, automatically downloads Ultralytics’ `yolov8x.pt`.  
+   - Saves predictions (videos + YOLO labels) under `runs/detect/predict/`.
+
+2. **Impact zone extraction**  
+   ```
+   python3 src/analysis/impact_zone_detector.py
+   ```
+   - Sorts detections chronologically and picks the last frame where the ball is inside the goal.  
+   - Flags rebounds (`near_miss`) by checking if the ball exits immediately afterward or stays within a tolerance (3 % of goal size).  
+   - Outputs annotated frames (`*_impact_frame.jpg`) and enriched JSONs with fields like `zone`, `outcome` (`goal`, `near_miss`, `miss`), `nearest_zone`, `ball_center`, and `frame_index`.  
+   - Requires `runs/detect/predict/` to exist (created in step 1).
+
+### Exploratory Dataset & Visualizations
+1. **Create frame-level features**  
+   ```
+   python3 src/analysis/exploratory_analysis.py
+   ```
+   Produces `data/processed/eda/frame_level_features.csv` (7 000+ frames) and `data/processed/eda/summary.json`. The CSV includes:
+   - Pose features normalised by estimated body height (e.g., `right_wrist_y_norm`, `center_mass_y_norm`, `shoulder_width_norm`).  
+   - Additional joint angles (right/left elbow, right knee, left leg).  
+   - Temporal derivatives `delta_*` computed at 30 fps (velocities/ang. velocities).  
+   - The script also saves `data/processed/eda/video_level_features.csv`, aggregating the last five frames per video.
+
+2. **Regenerate plots**  
+   ```
+   python3 src/analysis/eda_visualizations.py
+   ```
+   - `data/processed/eda/figures/zone_distribution.png`: dual bar chart (videos vs. frames) with a fixed order/palette.  
+   - `data/processed/eda/figures/ball_positions_scatter.png`: normalised goal grid with a 3×3 lattice (correctly oriented).  
+   - Angle/velocity charts in `data/processed/eda/figures/angles/`:
+     * `torso_angle_boxplot.png`, `right_leg_angle_boxplot.png` (posture distribution).  
+     * `right_wrist_velocity_boxplot.png`, `torso_angular_velocity_boxplot.png` (speed distributions).  
+     * `right_wrist_trend.png`, `right_wrist_velocity_trend.png` (evolution toward impact).
+
+3. **Regression coefficients**  
+   - `data/processed/eda/goal_logreg_coeffs.csv` and `corner_logreg_coeffs.csv` record the weights from logistic models that explain which pose/velocity features correlate most with goals or corner hits. Cross-validated AUCs are ~0.57 (goal vs. miss) and ~0.52 (corner vs. others), indicating modest but interpretable signals (e.g., smaller `right_foot_hip_distance_norm` and faster `delta_right_wrist_y_norm` aid scoring).
+
+### Key Insights (based on the aggregated dataset)
+- Successful shots (label `is_goal=1`) tend to have:
+  * Lower `right_foot_hip_distance_norm` (plant leg flexion) and higher `center_mass_y_norm` (light hop or elevated torso).  
+  * Faster wrist elevation (`delta_right_wrist_y_norm`) and slightly more open elbows just before impact.  
+  * Boxplots/velocities confirm these trends.
+- Corner hits show distinct kinematics: accelerated wrist drop (`delta_right_wrist_y_norm`), stronger torso rotation (`delta_torso_angle`), and a more “closed” dominant elbow at the moment of impact.
+- Eleven videos remain labelled `out_of_goal`; a quick check of `data/processed/impact_zones/*.json` lets you review them manually.
+
+### Recommended Workflow
+1. **Detection**  
+   ```
+   python3 src/detection/object_detection.py
+   python3 src/analysis/impact_zone_detector.py
+   ```
+2. **Exploratory features/plots**  
+   ```
+   python3 src/analysis/exploratory_analysis.py
+   python3 src/analysis/eda_visualizations.py
+   ```
+3. **Inspect results**  
+   - JSON/frames in `data/processed/impact_zones/` confirm impact classification.  
+   - CSVs/plots in `data/processed/eda/` quantify posture differences leading to goals, corners, or misses.
+
+This section should help new contributors quickly understand what analyses exist and how to reproduce them end-to-end.
+
 ## Contributing
 Follow the step-by-step process for modifications. Ensure new scripts integrate with existing data flow. Test on sample videos before full runs.
