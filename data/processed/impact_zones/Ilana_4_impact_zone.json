@@ -1,12 +1,7 @@
 {
-    "zone": "lower_left",
-    "outcome": "near_miss",
     "ball_center": [
         122,
         1014
     ],
-    "frame_index": 7,
-    "nearest_zone": "lower_left",
-    "inside_goal": false,
-    "inside_extended": true
+    "zone": "out_of_goal"
 }

@@ -1,12 +1,7 @@
 {
-    "zone": "lower_center",
-    "outcome": "goal",
     "ball_center": [
-        697,
+        696,
         1106
     ],
-    "frame_index": 18,
-    "nearest_zone": "lower_center",
-    "inside_goal": true,
-    "inside_extended": true
+    "zone": "lower_center"
 }
