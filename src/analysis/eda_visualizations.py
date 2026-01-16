@@ -676,6 +676,105 @@ def _render_table(table_data: List[List[str]], title: str, output_path: Path, co
     logger.info("Saved table to %s", output_path)
 
 
+def plot_player_performance(df: pd.DataFrame, output_path: Path) -> None:
+    """Plot total points and average points per video by player."""
+    if plt is None or df.empty or "player" not in df.columns:
+        return
+
+    # Aggregate by player and video to get one score per video
+    video_scores = df.groupby(["player", "video"])["zone_value"].first().reset_index()
+    player_stats = video_scores.groupby("player")["zone_value"].agg(["sum", "mean", "count"]).reset_index()
+    player_stats.columns = ["player", "total_points", "avg_points", "video_count"]
+    player_stats = player_stats.sort_values("avg_points", ascending=False)
+
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(12, 10))
+
+    sns.barplot(data=player_stats, x="player", y="total_points", palette=CUSTOM_BASE_PALETTE, ax=ax1)
+    ax1.set_title("Puntaje Total por Jugador", fontsize=14, weight="bold")
+    ax1.set_ylabel("Puntos Totales")
+    ax1.tick_params(axis="x", rotation=45)
+
+    sns.barplot(data=player_stats, x="player", y="avg_points", palette=CUSTOM_BASE_PALETTE, ax=ax2)
+    ax2.set_title("Promedio de Puntos por Remate", fontsize=14, weight="bold")
+    ax2.set_ylabel("Puntos Promedio")
+    ax2.tick_params(axis="x", rotation=45)
+
+    fig.tight_layout()
+    fig.savefig(output_path, dpi=300)
+    plt.close(fig)
+    logger.info("Saved player performance plot to %s", output_path)
+
+
+def plot_player_biomechanical_distributions(df: pd.DataFrame, output_dir: Path) -> None:
+    """Plot biomechanical feature distributions grouped by player."""
+    if plt is None or df.empty or "player" not in df.columns:
+        return
+
+    features = {
+        "torso_angle": "Ángulo del Torso (rad)",
+        "right_leg_angle": "Ángulo Pierna Dominante (rad)",
+        "delta_right_wrist_y_norm": "Velocidad Vertical Muñeca (norm/s)",
+    }
+
+    for feature, label in features.items():
+        if feature not in df.columns:
+            continue
+
+        fig, ax = plt.subplots(figsize=(12, 6))
+        sns.boxplot(data=df, x="player", y=feature, palette=CUSTOM_BASE_PALETTE, ax=ax)
+        ax.set_title(f"Distribución de {label} por Jugador", fontsize=14, weight="bold")
+        ax.set_ylabel(label)
+        ax.set_xlabel("Jugador")
+        ax.tick_params(axis="x", rotation=45)
+
+        fig.tight_layout()
+        fig.savefig(output_dir / f"player_{feature}_distribution.png", dpi=300)
+        plt.close(fig)
+    
+    logger.info("Saved player biomechanical distributions to %s", output_dir)
+
+
+def plot_player_ball_scatter(df: pd.DataFrame, output_path: Path) -> None:
+    """Scatter plot of ball impact positions colored by player."""
+    if plt is None or df.empty or "player" not in df.columns:
+        return
+
+    # Use only one record per video (the impact frame)
+    impact_df = df[df["is_last_five"] == 1].groupby("video").last().reset_index()
+    
+    fig, ax = plt.subplots(figsize=(8, 8))
+    sns.scatterplot(
+        data=impact_df, 
+        x="ball_norm_x", 
+        y="ball_norm_y", 
+        hue="player", 
+        style="player",
+        s=100, 
+        palette=CUSTOM_BASE_PALETTE,
+        ax=ax
+    )
+
+    # Add goal grid
+    grid_color = "#b0b0b0"
+    ax.axvline(1/3, color=grid_color, linestyle="--", alpha=0.5)
+    ax.axvline(2/3, color=grid_color, linestyle="--", alpha=0.5)
+    ax.axhline(1/3, color=grid_color, linestyle="--", alpha=0.5)
+    ax.axhline(2/3, color=grid_color, linestyle="--", alpha=0.5)
+
+    ax.set_xlim(0, 1)
+    ax.set_ylim(1, 0) # Invert Y for goal orientation
+    ax.set_aspect("equal")
+    ax.set_title("Posiciones de Impacto por Jugador", fontsize=14, weight="bold")
+    ax.set_xlabel("X Normalizada")
+    ax.set_ylabel("Y Normalizada")
+    ax.legend(bbox_to_anchor=(1.05, 1), loc='upper left', title="Jugador")
+
+    fig.tight_layout()
+    fig.savefig(output_path, dpi=300)
+    plt.close(fig)
+    logger.info("Saved player ball impact scatter to %s", output_path)
+
+
 def main():
     if plt is None:
         logger.error("matplotlib is not available; aborting visualization generation.")
@@ -796,6 +895,14 @@ def main():
             output_path=angles_dir / "right_wrist_velocity_trend.png",
             bins=12,
         )
+
+        # New player-specific visualizations
+        player_dir = FIGURES_DIR / "players"
+        player_dir.mkdir(parents=True, exist_ok=True)
+
+        plot_player_performance(df, player_dir / "player_performance.png")
+        plot_player_biomechanical_distributions(df, player_dir)
+        plot_player_ball_scatter(df, player_dir / "player_ball_impacts.png")
 
 
 if __name__ == "__main__":

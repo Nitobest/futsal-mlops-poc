@@ -343,6 +343,9 @@ def build_dataset() -> Tuple[List[Dict[str, float]], List[str]]:
         zone_value = zone_info["value"]
         is_goal = 1 if zone_value > 0 else 0
 
+        # Extract player name from base_name (e.g., "Andres_1" -> "Andres")
+        player_name = base_name.rsplit("_", 1)[0] if "_" in base_name else base_name
+
         ball_center = impact_data.get("ball_center", [None, None])
 
         goal_coords = load_goal_coordinates(base_name)
@@ -403,6 +406,7 @@ def build_dataset() -> Tuple[List[Dict[str, float]], List[str]]:
 
             record: Dict[str, float] = {
                 "video": base_name,
+                "player": player_name,
                 "frame_index": frame_idx,
                 "frame_position": frame_idx / max_frame_idx if max_frame_idx else 0.0,
                 "is_last_five": 1 if frame_idx in last_valid_frames else 0,
@@ -705,6 +709,7 @@ def export_csv(records: List[Dict[str, float]], feature_names: List[str]) -> Pat
 
     fieldnames = [
         "video",
+        "player",
         "frame_index",
         "frame_position",
         "is_last_five",
