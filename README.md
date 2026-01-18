@@ -119,45 +119,51 @@ The system processes videos of futsal shots to:
 - [`src/classification/main.py`](src/classification/main.py ): Main entry point (run with `--mode train` for full pipeline)
 
 ## Usage
-1. Run detection scripts in order (1-9)
-2. For classification: `python [`src/classification/main.py`](src/classification/main.py ) --mode train`
-3. Predict: `python [`src/classification/main.py`](src/classification/main.py ) --mode predict --video path/to/video.mp4`
-4. Batch predict: `python [`src/classification/main.py`](src/classification/main.py ) --mode batch --video-folder path/to/folder`
 
-## Outputs
-- Goal coordinates and impact zones as JSON
-- Annotated videos with goal grids
-- Keypoints data for pose analysis
-- Trained classifier model
-- Biomechanical reports with scoring patterns and recommendations
-- Predictions with confidence scores
+The project is now unified under a central orchestrator. Use [`main.py`](main.py) to run any part of the pipeline:
 
-## Exploratory Analysis & Impact Detection Enhancements
+### 1. Ball Detection
+Processes raw videos and saves YOLO labels.
+```bash
+python3 main.py detect --data data/raw_goal
+```
 
-After the original pipeline was set up, we added an exploratory analytics workflow and improved ball-impact classification. Use this section as the canonical reference for running the new code and understanding the outputs.
+### 2. Impact Zone Extraction
+Identifies the exact impact frame, draws the goal grid, and saves results.
+```bash
+python3 main.py impact
+```
 
-### Updated Ball/Impact Processing
-1. **Ball detections**  
-   ```
-   python3 src/detection/object_detection.py
-   ```
-   - Searches for `models/yolo11x.pt`; if absent, automatically downloads Ultralytics’ `yolov8x.pt`.  
-   - Saves predictions (videos + YOLO labels) under `runs/detect/predict/`.
+### 3. Exploratory Analysis & EDA
+Generates the frame-level dataset and all visualizations.
+```bash
+python3 main.py eda
+```
 
-2. **Impact zone extraction**  
-   ```
-   python3 src/analysis/impact_zone_detector.py
-   ```
-   - Sorts detections chronologically and picks the last frame where the ball is inside the goal.  
-   - Flags rebounds (`near_miss`) by checking if the ball exits immediately afterward or stays within a tolerance (3 % of goal size).  
-   - Outputs annotated frames (`*_impact_frame.jpg`) and enriched JSONs with fields like `zone`, `outcome` (`goal`, `near_miss`, `miss`), `nearest_zone`, `ball_center`, and `frame_index`.  
-   - Requires `runs/detect/predict/` to exist (created in step 1).
+### 4. Classification & Biomechanical Analysis
+```bash
+# Training
+python3 main.py classify --mode train
 
-### Exploratory Dataset & Visualizations
-1. **Create frame-level features**  
-   ```
-   python3 src/analysis/exploratory_analysis.py
-   ```
+# Prediction on a video
+python3 main.py classify --mode predict --video path/to/video.mp4
+
+# Batch processing
+python3 main.py classify --mode batch --video-folder path/to/folder
+```
+
+### 5. Full Pipeline
+Runs the entire sequence from detection to training.
+```bash
+python3 main.py full
+```
+
+## Directory Structure
+- `src/detection/`: Ball and player detection (Unified in `ball_detector.py`)
+- `src/pose_estimation/`: Pose estimation and keypoint extraction
+- `src/analysis/`: Impact detection and EDA scripts
+- `src/classification/`: Machine learning models and biomechanical analysis
+- `data/processed/`: Final outputs, CSVs, and visualizations
    Produces `data/processed/eda/frame_level_features.csv` (7 000+ frames) and `data/processed/eda/summary.json`. The CSV includes:
    - Pose features normalised by estimated body height (e.g., `right_wrist_y_norm`, `center_mass_y_norm`, `shoulder_width_norm`).  
    - Additional joint angles (right/left elbow, right knee, left leg).  
