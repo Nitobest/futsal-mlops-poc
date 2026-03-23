@@ -3,6 +3,7 @@ import cv2
 import json
 import logging
 from pathlib import Path
+from src.analysis.draw_goal_box import draw_goal
 
 project_root = Path(__file__).parent.parent.parent
 
@@ -16,38 +17,6 @@ OUTPUT_FOLDER = project_root / "data" / "processed" / "impact_zones"
 
 if not OUTPUT_FOLDER.exists():
     OUTPUT_FOLDER.mkdir(parents=True)
-
-
-def draw_goal_grid(frame, coords, color=(0, 0, 255), thickness=2):
-    """Draw a 3x3 grid on the goal area."""
-    tl = tuple(coords["top_left"])
-    tr = tuple(coords["top_right"])
-    bl = tuple(coords["bottom_left"])
-    br = tuple(coords["bottom_right"])
-
-    # Draw border
-    cv2.line(frame, tl, tr, color, thickness)
-    cv2.line(frame, tr, br, color, thickness)
-    cv2.line(frame, br, bl, color, thickness)
-    cv2.line(frame, bl, tl, color, thickness)
-
-    # Draw vertical lines
-    for i in range(1, 3):
-        start_x = int(tl[0] + i * (tr[0] - tl[0]) / 3)
-        start_y = int(tl[1] + i * (tr[1] - tl[1]) / 3)
-        end_x = int(bl[0] + i * (br[0] - bl[0]) / 3)
-        end_y = int(bl[1] + i * (br[1] - bl[1]) / 3)
-        cv2.line(frame, (start_x, start_y), (end_x, end_y), color, thickness)
-
-    # Draw horizontal lines
-    for i in range(1, 3):
-        start_x = int(tl[0] + i * (bl[0] - tl[0]) / 3)
-        start_y = int(tl[1] + i * (bl[1] - tl[1]) / 3)
-        end_x = int(tr[0] + i * (br[0] - tr[0]) / 3)
-        end_y = int(tr[1] + i * (br[1] - tr[1]) / 3)
-        cv2.line(frame, (start_x, start_y), (end_x, end_y), color, thickness)
-
-    return frame
 
 
 def get_zone(px, py, goal):
@@ -147,10 +116,8 @@ for video_file in os.listdir(VIDEO_FOLDER):
     logging.info(f"   Frame label: {frame_num_label}, Frame OpenCV: {frame_num_cv}, Total frames: {total_frames}")
 
     if ret:
-        # Draw the 3x3 grid first
-        frame = draw_goal_grid(frame, goal)
+        frame = draw_goal(frame, goal)
         
-        # Draw impact point and text
         cv2.circle(frame, (px, py), 10, (0, 255, 0), -1)
         cv2.putText(frame, zone, (px + 10, py - 10), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 0, 255), 2)
         cv2.putText(frame, f"{name} - Frame {frame_num_label}", (10, 50), cv2.FONT_HERSHEY_SIMPLEX, 1, (255, 255, 255), 2)

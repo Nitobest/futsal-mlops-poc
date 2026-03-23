@@ -38,17 +38,17 @@ def main():
     # Impact
     subparsers.add_parser("impact", help="Run impact zone detection")
     
+    # Pose Estimation
+    subparsers.add_parser("pose", help="Run pose estimation")
+    
+    # Manual Pose Estimation
+    subparsers.add_parser("manual_pose", help="Run manual pose estimation for difficult videos")
+    
     # EDA
     subparsers.add_parser("eda", help="Run EDA (features + visualizations)")
     
-    # Classification
-    classify_parser = subparsers.add_parser("classify", help="Run classification module")
-    classify_parser.add_argument("--mode", choices=["train", "predict", "batch", "validate"], required=True)
-    classify_parser.add_argument("--video", help="Video path for prediction")
-    classify_parser.add_argument("--video-folder", help="Folder for batch prediction")
-    
     # Full Pipeline
-    subparsers.add_parser("full", help="Run full pipeline (detect -> impact -> eda -> train)")
+    subparsers.add_parser("full", help="Run full pipeline")
 
     args = parser.parse_args()
 
@@ -58,25 +58,24 @@ def main():
     elif args.command == "impact":
         run_command("python3 src/analysis/impact_zone_detector.py", "Impact Zone Extraction")
         
+    elif args.command == "pose":
+        run_command("python3 src/pose_estimation/pose_estimation.py", "Pose Estimation")
+        
+    elif args.command == "manual_pose":
+        run_command("python3 src/pose_estimation/manual_pose_estimation.py", "Manual Pose Estimation")
+        
     elif args.command == "eda":
         if run_command("python3 src/analysis/exploratory_analysis.py", "Feature Extraction (EDA)"):
             run_command("python3 src/analysis/eda_visualizations.py", "Visualizations (EDA)")
-            
-    elif args.command == "classify":
-        cmd = f"python3 src/classification/main.py --mode {args.mode}"
-        if args.video: cmd += f" --video {args.video}"
-        if args.video_folder: cmd += f" --video-folder {args.video_folder}"
-        run_command(cmd, f"Classification ({args.mode})")
         
     elif args.command == "full":
         logging.info("🌟 RUNNING FULL PIPELINE")
-        # Assuming data is in raw_goal for full pipeline demo/test
-        if run_command("python3 src/detection/ball_detector.py --data data/raw_goal", "Ball Detection"):
+        if run_command("python3 src/detection/ball_detector.py --data data/raw_goal", "Ball Detection (Goal Videos)"):
             if run_command("python3 src/analysis/impact_zone_detector.py", "Impact Zone Extraction"):
-                if run_command("python3 src/analysis/exploratory_analysis.py", "Feature Extraction"):
-                    if run_command("python3 src/analysis/eda_visualizations.py", "EDA Visualizations"):
-                        run_command("python3 src/classification/main.py --mode train", "Training Classifier")
-
+                if run_command("python3 src/detection/ball_detector.py --data data/raw_players", "Ball Detection (Player Videos)"):
+                    if run_command("python3 src/pose_estimation/pose_estimation.py", "Pose Estimation"):
+                        if run_command("python3 src/analysis/exploratory_analysis.py", "Feature Extraction"):
+                            run_command("python3 src/analysis/eda_visualizations.py", "EDA Visualizations")
     else:
         parser.print_help()
 

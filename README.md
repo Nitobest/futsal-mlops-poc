@@ -46,7 +46,6 @@ The system processes videos of futsal shots to:
 │   ├── segmentation/      # Goal segmentation
 │   ├── pose_estimation/   # Player pose estimation
 │   ├── analysis/          # Impact zone detection and visualization
-│   └── classification/    # ML classification and biomechanical analysis
 └── README.md
 ```
 
@@ -106,18 +105,6 @@ The system processes videos of futsal shots to:
 **Output:** Manual keypoints JSONs (e.g., `Andres_1_manual_keypoints.json`)  
 **Description:** Interactive tool for manual player selection via mouse clicks.
 
-### 10. Classification and Biomechanical Analysis
-**Scripts:** All in [`src/classification`](src/classification )  
-**Input:** Keypoints and impact zones  
-**Output:** Trained model [`models/shot_classifier.pkl`](models/shot_classifier.pkl ), predictions, biomechanical reports  
-**Description:** 
-- [`src/classification/data_preparation.py`](src/classification/data_preparation.py ): Combines keypoints and zones into training data
-- [`src/classification/training.py`](src/classification/training.py ): Trains RandomForest classifier
-- [`src/classification/classifier.py`](src/classification/classifier.py ): Feature extraction (poses, angles, distances)
-- [`src/classification/biomechanical_analysis.py`](src/classification/biomechanical_analysis.py ): Analyzes patterns, generates recommendations
-- [`src/classification/predictor.py`](src/classification/predictor.py ): Predicts zones for new videos
-- [`src/classification/main.py`](src/classification/main.py ): Main entry point (run with `--mode train` for full pipeline)
-
 ## Usage
 
 The project is now unified under a central orchestrator. Use [`main.py`](main.py) to run any part of the pipeline:
@@ -126,6 +113,7 @@ The project is now unified under a central orchestrator. Use [`main.py`](main.py
 Processes raw videos and saves YOLO labels.
 ```bash
 python3 main.py detect --data data/raw_goal
+python3 main.py detect --data data/raw_players
 ```
 
 ### 2. Impact Zone Extraction
@@ -134,26 +122,26 @@ Identifies the exact impact frame, draws the goal grid, and saves results.
 python3 main.py impact
 ```
 
-### 3. Exploratory Analysis & EDA
+### 3. Pose Estimation
+Estimates poses and selects the shooting player based on the ball detection.
+```bash
+python3 main.py pose
+```
+
+### 4. Manual Pose Estimation
+Interactive tool for manual player selection via mouse clicks in complex videos.
+```bash
+python3 main.py manual_pose
+```
+
+### 5. Exploratory Analysis & EDA
 Generates the frame-level dataset and all visualizations.
 ```bash
 python3 main.py eda
 ```
 
-### 4. Classification & Biomechanical Analysis
-```bash
-# Training
-python3 main.py classify --mode train
-
-# Prediction on a video
-python3 main.py classify --mode predict --video path/to/video.mp4
-
-# Batch processing
-python3 main.py classify --mode batch --video-folder path/to/folder
-```
-
-### 5. Full Pipeline
-Runs the entire sequence from detection to training.
+### 6. Full Pipeline
+Runs the entire sequence from detection (goals and players) to pose estimation and EDA.
 ```bash
 python3 main.py full
 ```
@@ -162,7 +150,6 @@ python3 main.py full
 - `src/detection/`: Ball and player detection (Unified in `ball_detector.py`)
 - `src/pose_estimation/`: Pose estimation and keypoint extraction
 - `src/analysis/`: Impact detection and EDA scripts
-- `src/classification/`: Machine learning models and biomechanical analysis
 - `data/processed/`: Final outputs, CSVs, and visualizations
    Produces `data/processed/eda/frame_level_features.csv` (7 000+ frames) and `data/processed/eda/summary.json`. The CSV includes:
    - Pose features normalised by estimated body height (e.g., `right_wrist_y_norm`, `center_mass_y_norm`, `shoulder_width_norm`).  
