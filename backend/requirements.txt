@@ -1,0 +1,16 @@
+ultralytics
+opencv-python
+scikit-learn
+joblib
+seaborn
+pandas
+fastapi
+uvicorn[standard]
+pydantic
+pydantic-settings
+python-multipart
+python-dotenv
+openai
+chromadb
+flask  # Keep temporarily for transition if needed
+flask-cors

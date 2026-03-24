@@ -152,5 +152,11 @@ Thumbs.db
 models/*.pt
 
 # Data files (usually large)
-runs/
-data/annotated/
+backend/app/runs/
+backend/data/
+backend/app/repositories/models/
+
+# Gemini - SpecKit
+.gemini/
+.specify/
+specs/

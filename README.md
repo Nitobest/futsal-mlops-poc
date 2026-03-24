@@ -1,200 +1,35 @@
-# Futsal Shot Analysis Project
-
-This project analyzes futsal shots by detecting goals, players, and ball trajectories to classify shot impact zones and provide biomechanical insights. It uses computer vision models (YOLO) for object detection, pose estimation, and segmentation, combined with machine learning for shot classification.
-
-## Table of Contents
-- Overview
-- Requirements
-- Installation
-- Project Structure
-- Step-by-Step Process
-- Usage
-- Outputs
-- Contributing
+# Futsal Intelligence & Biomechanical Analysis (FIBA-UAO)
 
 ## Overview
-The system processes videos of futsal shots to:
-- Detect and segment goals
-- Track ball positions
-- Estimate player poses
-- Classify shot impact zones (scoring system: Corners=5, Side=3, Upper=2, Center=1, Out=0)
-- Analyze biomechanical patterns for optimal shooting techniques
+FIBA-UAO is a computer vision and AI platform designed to analyze futsal shot technique and provide personalized coaching recommendations. This project is part of a Master's Thesis at Universidad Autónoma de Occidente (UAO).
 
-## Requirements
-- Python 3.8+
-- Dependencies listed in [`requirements.txt`](requirements.txt )
-- Pre-trained YOLO models in [`models`](models ) folder
-- Video data in [`data`](data ) folder
-
-## Installation
-1. Clone the repository
-2. Install dependencies: `pip install -r requirements.txt`
-3. Ensure YOLO models are in [`models`](models )
+## Core Features
+- **Video Analysis**: Automated goal detection, ball tracking, and player pose estimation.
+- **Biomechanical EDA**: Statistical analysis of joint angles, center of mass, and shot effectiveness.
+- **Technical Classification**: Random Forest baseline for execution quality evaluation.
+- **Hybrid Recommendations**: Grounded coaching feedback using deterministic rules and OpenAI RAG.
+- **Web Interface**: Simple upload-to-result workflow for players and coaches.
 
 ## Project Structure
-```
+```text
 .
-├── data/
-│   ├── raw_goal/          # Goal videos
-│   ├── raw_players/       # Player videos
-│   ├── annotations/       # Goal coordinates JSONs
-│   └── processed/         # Processed data (keypoints, impact zones)
-├── models/                # YOLO models (yolo11x.pt, yolo11x-pose.pt, yolo11x-seg.pt)
-├── runs/                  # YOLO predictions and training outputs
-├── src/
-│   ├── detection/         # Ball and goal detection
-│   ├── segmentation/      # Goal segmentation
-│   ├── pose_estimation/   # Player pose estimation
-│   ├── analysis/          # Impact zone detection and visualization
-└── README.md
+├── backend/             # Python 3.13 + FastAPI
+│   ├── app/             # Application logic & Services
+│   ├── data/            # Local storage (JSON/CSV/Models)
+│   └── tests/           # Backend test suite
+├── frontend/            # Next.js 14 + TailwindCSS
+├── docs/                # Architecture & Validation reports
+└── specs/               # Feature specifications & implementation plans
 ```
 
-## Step-by-Step Process
+## Getting Started
+Please refer to the [Quickstart Guide](specs/001-fiba-uao-analysis-platform/quickstart.md) for detailed installation and usage instructions.
 
-### 1. Ball Detection in Goal Videos
-**Script:** [`src/detection/object_detection.py`](src/detection/object_detection.py )  
-**Input:** Videos in [`data/raw_goal`](data/raw_goal )  
-**Output:** Ball detection labels in [`runs/detect/predict`](runs/detect/predict )  
-**Description:** Uses YOLO to detect balls (class 32) in goal videos for trajectory analysis.
+## Constitution & Governance
+This project follows a strict **Project Constitution**. Key principles include:
+1. **Preserve the Stable Core**: The CV pipeline is read-only.
+2. **Review Before Build**: Audit existing code before adding new features.
+3. **Grounded Feedback**: No LLM hallucinations; all tips must be supported by data.
 
-### 2. Goal Segmentation Model Training
-**Script:** [`src/segmentation/goal_segmentation.py`](src/segmentation/goal_segmentation.py )  
-**Input:** Annotated goal images in [`data/annotated/data.yaml`](data/annotated/data.yaml )  
-**Output:** Trained segmentation model in [`runs/segment/train`](runs/segment/train )  
-**Description:** Trains YOLO segmentation model on goal images to identify goal boundaries.
-
-### 3. Goal Prediction in Videos
-**Script:** [`src/segmentation/goal_prediction.py`](src/segmentation/goal_prediction.py )  
-**Input:** Goal videos in [`data/raw_goal`](data/raw_goal ), trained model  
-**Output:** Segmentation masks in [`runs/segment/predict`](runs/segment/predict )  
-**Description:** Applies trained model to segment goals in all goal videos.
-
-### 4. Goal Coordinate Estimation
-**Script:** [`src/detection/goal_detection.py`](src/detection/goal_detection.py )  
-**Input:** Videos and segmentation masks  
-**Output:** Goal coordinates JSONs in [`data/annotations`](data/annotations ) (e.g., `Andres_1_goal_coordinates.json`)  
-**Description:** Extracts goal bounding boxes and corner coordinates from masks.
-
-### 5. Goal Grid Drawing
-**Script:** [`src/analysis/draw_goal_box.py`](src/analysis/draw_goal_box.py )  
-**Input:** Videos and goal coordinates  
-**Output:** Annotated videos with 3x3 goal grid in [`data/processed`](data/processed )  
-**Description:** Overlays goal boundaries and scoring zones on videos.
-
-### 6. Impact Zone Detection
-**Script:** [`src/analysis/impact_zone_detector.py`](src/analysis/impact_zone_detector.py )  
-**Input:** Ball detection labels and goal coordinates  
-**Output:** Impact zone JSONs in [`data/processed/impact_zones`](data/processed/impact_zones ) (e.g., `Andres_1_impact_zone.json`)  
-**Description:** Determines where the ball impacts the goal grid (zones: upper_left, center, etc., mapped to points).
-
-### 7. Ball Detection in Player Videos
-**Script:** [`src/detection/ball_detection_players_frames.py`](src/detection/ball_detection_players_frames.py )  
-**Input:** Player videos in [`data/raw_players`](data/raw_players )  
-**Output:** Ball detection labels in [`runs/detect/predict2`](runs/detect/predict2 )  
-**Description:** Detects balls in player shot videos for pose-ball correlation.
-
-### 8. Pose Estimation and Player Selection
-**Script:** [`src/pose_estimation/pose_estimation.py`](src/pose_estimation/pose_estimation.py )  
-**Input:** Player videos, ball detections  
-**Output:** Keypoints JSONs in [`data/processed/pose_estimation/keypoints`](data/processed/pose_estimation/keypoints ) (e.g., `Andres_1F_keypoints.json`)  
-**Description:** Estimates poses, selects shooting player based on ball proximity or position, saves keypoints per frame.
-
-### 9. Manual Player Selection
-**Script:** [`src/pose_estimation/manual_pose_estimation.py`](src/pose_estimation/manual_pose_estimation.py )  
-**Input:** Videos where automatic selection failed  
-**Output:** Manual keypoints JSONs (e.g., `Andres_1_manual_keypoints.json`)  
-**Description:** Interactive tool for manual player selection via mouse clicks.
-
-## Usage
-
-The project is now unified under a central orchestrator. Use [`main.py`](main.py) to run any part of the pipeline:
-
-### 1. Ball Detection
-Processes raw videos and saves YOLO labels.
-```bash
-python3 main.py detect --data data/raw_goal
-python3 main.py detect --data data/raw_players
-```
-
-### 2. Impact Zone Extraction
-Identifies the exact impact frame, draws the goal grid, and saves results.
-```bash
-python3 main.py impact
-```
-
-### 3. Pose Estimation
-Estimates poses and selects the shooting player based on the ball detection.
-```bash
-python3 main.py pose
-```
-
-### 4. Manual Pose Estimation
-Interactive tool for manual player selection via mouse clicks in complex videos.
-```bash
-python3 main.py manual_pose
-```
-
-### 5. Exploratory Analysis & EDA
-Generates the frame-level dataset and all visualizations.
-```bash
-python3 main.py eda
-```
-
-### 6. Full Pipeline
-Runs the entire sequence from detection (goals and players) to pose estimation and EDA.
-```bash
-python3 main.py full
-```
-
-## Directory Structure
-- `src/detection/`: Ball and player detection (Unified in `ball_detector.py`)
-- `src/pose_estimation/`: Pose estimation and keypoint extraction
-- `src/analysis/`: Impact detection and EDA scripts
-- `data/processed/`: Final outputs, CSVs, and visualizations
-   Produces `data/processed/eda/frame_level_features.csv` (7 000+ frames) and `data/processed/eda/summary.json`. The CSV includes:
-   - Pose features normalised by estimated body height (e.g., `right_wrist_y_norm`, `center_mass_y_norm`, `shoulder_width_norm`).  
-   - Additional joint angles (right/left elbow, right knee, left leg).  
-   - Temporal derivatives `delta_*` computed at 30 fps (velocities/ang. velocities).  
-   - The script also saves `data/processed/eda/video_level_features.csv`, aggregating the last five frames per video.
-
-2. **Regenerate plots**  
-   ```
-   python3 src/analysis/eda_visualizations.py
-   ```
-   - `data/processed/eda/figures/zone_distribution.png`: dual bar chart (videos vs. frames) with a fixed order/palette.  
-   - `data/processed/eda/figures/ball_positions_scatter.png`: normalised goal grid with a 3×3 lattice (correctly oriented).  
-   - Angle/velocity charts in `data/processed/eda/figures/angles/`:
-     * `torso_angle_boxplot.png`, `right_leg_angle_boxplot.png` (posture distribution).  
-     * `right_wrist_velocity_boxplot.png`, `torso_angular_velocity_boxplot.png` (speed distributions).  
-     * `right_wrist_trend.png`, `right_wrist_velocity_trend.png` (evolution toward impact).
-
-3. **Regression coefficients**  
-   - `data/processed/eda/goal_logreg_coeffs.csv` and `corner_logreg_coeffs.csv` record the weights from logistic models that explain which pose/velocity features correlate most with goals or corner hits. Cross-validated AUCs are ~0.57 (goal vs. miss) and ~0.52 (corner vs. others), indicating modest but interpretable signals (e.g., smaller `right_foot_hip_distance_norm` and faster `delta_right_wrist_y_norm` aid scoring).
-
-### Key Insights (based on the aggregated dataset)
-- Successful shots (label `is_goal=1`) tend to have:
-  * Lower `right_foot_hip_distance_norm` (plant leg flexion) and higher `center_mass_y_norm` (light hop or elevated torso).  
-  * Faster wrist elevation (`delta_right_wrist_y_norm`) and slightly more open elbows just before impact.  
-  * Boxplots/velocities confirm these trends.
-- Corner hits show distinct kinematics: accelerated wrist drop (`delta_right_wrist_y_norm`), stronger torso rotation (`delta_torso_angle`), and a more “closed” dominant elbow at the moment of impact.
-- Eleven videos remain labelled `out_of_goal`; a quick check of `data/processed/impact_zones/*.json` lets you review them manually.
-
-### Recommended Workflow
-1. **Detection**  
-   ```
-   python3 src/detection/object_detection.py
-   python3 src/analysis/impact_zone_detector.py
-   ```
-2. **Exploratory features/plots**  
-   ```
-   python3 src/analysis/exploratory_analysis.py
-   python3 src/analysis/eda_visualizations.py
-   ```
-3. **Inspect results**  
-   - JSON/frames in `data/processed/impact_zones/` confirm impact classification.  
-   - CSVs/plots in `data/processed/eda/` quantify posture differences leading to goals, corners, or misses.
-
-This section should help new contributors quickly understand what analyses exist and how to reproduce them end-to-end.
-
-## Contributing
-Follow the step-by-step process for modifications. Ensure new scripts integrate with existing data flow. Test on sample videos before full runs.
+## License
+Academic Project - Universidad Autónoma de Occidente (UAO).
