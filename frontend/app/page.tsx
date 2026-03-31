@@ -98,7 +98,7 @@ export default function Home() {
                       Nuevo Análisis
                     </Button>
                   </div>
-                  
+
                   <div className="p-8 bg-white rounded-[2.5rem] border border-slate-200 shadow-sm">
                     <GoalGrid onSelect={handleZoneSelect} selectedZone={selectedZone} disabled={false} />
                   </div>
@@ -107,7 +107,7 @@ export default function Home() {
                 <div className="space-y-6 animate-in slide-in-from-bottom-8 duration-700 w-full">
                   <ProcessTerminal message={progressMessage} status={status} />
                   <div className="p-8 bg-white rounded-[2.5rem] border border-slate-200 shadow-sm opacity-60 pointer-events-none">
-                    <GoalGrid onSelect={() => {}} selectedZone={null} disabled={true} />
+                    <GoalGrid onSelect={() => { }} selectedZone={null} disabled={true} />
                   </div>
                 </div>
               ) : (
@@ -156,7 +156,7 @@ export default function Home() {
                     <CoachingAI recommendation={result.recommendation} />
                     <RAGEvaluationPanel evaluation={result.evaluation} />
                   </div>
-                  
+
                   <div className="2xl:col-span-5 flex flex-col gap-8">
                     <div className="flex-1">
                       <BiomechanicsGrid biomechanics={result.biomechanics} />
@@ -165,24 +165,12 @@ export default function Home() {
                     <div className="p-8 bg-slate-900 rounded-[2.5rem] shadow-xl text-slate-300 space-y-4">
                       <h4 className="font-bold text-white mb-2 uppercase tracking-widest text-xs">Especificaciones del Análisis</h4>
                       <p className="text-sm font-mono leading-relaxed opacity-80">
-                        Sección transversal de 17 vectores de pose.<br/>
-                        Umbral de confianza biomecánica OK ({'>'}0.75).<br/>
-                        Interpolación espacial interpolada spline C3.<br/>
+                        Sección transversal de 17 vectores de pose.<br />
+                        Umbral de confianza biomecánica OK ({'>'}0.75).<br />
+                        Interpolación espacial interpolada spline C3.<br />
                       </p>
                     </div>
                   </div>
-                </div>
-
-                {/* System Footnote */}
-                <div className="px-8 py-6 bg-white rounded-[2rem] flex flex-col sm:flex-row items-center justify-between gap-6 border border-slate-200 shadow-sm text-slate-900">
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 bg-slate-900 rounded-xl flex items-center justify-center text-white font-black text-xs uppercase tracking-tighter">UAO</div>
-                    <div>
-                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Módulo Académico</p>
-                      <p className="text-sm font-bold">Tesis de Maestría IA — Daniela Gómez Ayalde</p>
-                    </div>
-                  </div>
-                  <Badge variant="success">Pipeline unificado v2.0</Badge>
                 </div>
               </div>
             )}

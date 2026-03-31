@@ -1,97 +1,88 @@
-# Futsal Intelligence & Biomechanical Analysis (FIBA-UAO)
+# FIBA-UAO: Futsal Intelligence & Biomechanical Analysis
 
-![FIBA-UAO](https://img.shields.io/badge/Status-Active-success) ![Python](https://img.shields.io/badge/Python-3.13-blue) ![Next.js](https://img.shields.io/badge/Next.js-14.1.0-black) ![FastAPI](https://img.shields.io/badge/FastAPI-0.109.0-009688)
+![Status](https://img.shields.io/badge/Status-Active-success) ![Python](https://img.shields.io/badge/Python-3.13-blue) ![Next.js](https://img.shields.io/badge/Next.js-14-black) ![FastAPI](https://img.shields.io/badge/FastAPI-0.109-009688) ![AI](https://img.shields.io/badge/AI-YOLOv11%20%7C%20RAG%20%7C%20LLM-purple)
 
-## 📌 Overview
-FIBA-UAO is a comprehensive computer vision and AI platform designed to analyze futsal shot techniques and provide personalized coaching recommendations. The system processes videos of players taking shots, performs automated goal detection, ball tracking, and biomechanical pose estimation to evaluate execution quality. This project is part of a Master's Thesis at Universidad Autónoma de Occidente (UAO).
+**FIBA-UAO** es una plataforma end-to-end de inteligencia artificial deportiva diseñada para el análisis biomecánico de tiros en fútbol sala. Desarrollado como **Trabajo de Grado para la Maestría en Inteligencia Artificial en la Universidad Autónoma de Occidente (UAO)**.
 
-## 🚀 Core Features
-
-- **Automated Video Analysis**: End-to-end processing using YOLO for ball tracking and goal detection, alongside advanced pose estimation for player biomechanics.
-- **Biomechanical EDA**: Statistical analysis of joint angles, center of mass, and shot effectiveness based on the detected pose.
-- **Technical Classification**: Random Forest baseline classifier to evaluate shot execution quality.
-- **Hybrid Coaching Recommendations**: Intelligent system providing grounded coaching feedback using deterministic rules and an LLM-powered RAG pipeline (OpenAI + ChromaDB).
-- **Interactive Web Interface**: A sleek, real-time dashboard built with Next.js and Tailwind CSS for players and coaches to upload videos, track processing, and view detailed telemetry and AI coaching.
-
-## 🏗️ Project Architecture
-
-The project follows a decoupled architecture separating the heavy ML/CV processing and API layer from the user-facing application interface.
-
-```text
-futsal-shot-analysis/
-├── backend/                  # Python 3.13 + FastAPI API & ML Pipeline
-│   ├── app/                  # FastAPI Application Logic
-│   │   ├── api/routes/       # Endpoints (shots, classification, recommendation)
-│   │   ├── core/             # Core configurations
-│   │   ├── domain/           # Domain models
-│   │   ├── repositories/     # Data & file repositories
-│   │   ├── schemas/          # Pydantic validation schemas
-│   │   └── services/         # Orchestration, ML Scoring, Recommendation logic
-│   ├── data/                 # Local data storage (uploads, models, datasets)
-│   └── tests/                # Backend test suite
-├── frontend/                 # Next.js 14 + React 18 + TailwindCSS Interface
-│   ├── app/                  # Next.js App Router & main pages
-│   ├── components/           # Reusable UI elements (Upload, Dashboard, Grids)
-│   ├── hooks/                # Custom React hooks (e.g., useShotAnalysis)
-│   ├── lib/                  # Utilities
-│   └── services/             # API communication layers
-├── docs/                     # Architecture & Validation reports
-└── specs/                    # Feature specifications & implementation plans
-```
-
-## 🛠️ Technology Stack
-
-### Backend
-- **Framework**: FastAPI
-- **Machine Learning & CV**: Ultralytics (YOLO), OpenCV, Scikit-Learn, Joblib
-- **Data & AI Layer**: OpenAI, ChromaDB, Pandas, Numpy, Pydantic
-- **Language**: Python 3.13
-
-### Frontend
-- **Framework**: Next.js 14 (App Router), React 18
-- **Styling & UI**: Tailwind CSS, Lucide React, clsx, tailwind-merge
-- **Language**: TypeScript
-
-## 🚦 Getting Started
-
-### Prerequisites
-- Node.js (v20+)
-- Python 3.13
-- Ensure `.env` exists in both `frontend/` and `backend/` with necessary keys (e.g., `OPENAI_API_KEY`).
-
-### 1. Backend Setup (FastAPI)
-Navigate to the backend directory and set up the virtual environment:
-```bash
-cd backend
-python -m venv .venv
-source .venv/bin/activate  # On Windows use: .venv\Scripts\activate
-pip install -r requirements.txt
-```
-Run the development server:
-```bash
-uvicorn app.main:app --reload --port 8000
-```
-*API documentation will be available at `http://localhost:8000/docs`.*
-
-### 2. Frontend Setup (Next.js)
-In a new terminal, navigate to the frontend directory:
-```bash
-cd frontend
-npm install
-```
-Run the interactive development server:
-```bash
-npm run dev
-```
-*The web interface will be available at `http://localhost:3000`.*
+Este proyecto híbrido fusiona modelos deterministas, Machine Learning clásico (Computer Vision) y Generative AI (RAG + LLMs) para actuar como un asistente de *coaching* técnico-táctico automatizado.
 
 ---
 
-## 📜 Constitution & Governance
-This project follows a strict **Project Constitution**. Key principles include:
-1. **Preserve the Stable Core**: The CV pipeline is read-only.
-2. **Review Before Build**: Audit existing code before adding new features.
-3. **Grounded Feedback**: No LLM hallucinations; all tips must be supported by data.
+## 📖 Visión General del Proyecto
 
-## 📄 License
-Academic Project - Universidad Autónoma de Occidente (UAO).
+El problema central en el entrenamiento deportivo amateur y universitario es la falta de retroalimentación hiper-personalizada. Evaluar por qué un tiro al arco falla o acierta requiere un ojo experto capaz de medir la rotación del torso, la aceleración de la pierna y el ángulo de impacto.
+
+FIBA-UAO democratiza este análisis. El flujo funciona así:
+1. El jugador/entrenador sube un video del cobro.
+2. El ecosistema extrae el esqueleto biomecánico cuadro por cuadro.
+3. Un clasificador estadístico predice la calidad técnica del tiro.
+4. El entrenador interactúa con el sistema confirmando dónde pegó el balón en la vida real.
+5. Una Inteligencia Artificial Generativa sintetiza estos datos cinemáticos y redacta una corrección o felicitación, sugiriendo un ejercicio (*drill*) sacado de una base de conocimiento oficial de futsal.
+
+## 🧠 Arquitectura Cognitiva (El Ecosistema)
+
+El proyecto está diseñado sobre el paradigma **Human-in-the-loop (HITL)** para análisis causal. Se divide en los siguientes componentes interconectados:
+
+### 1. Extracción de Características (Computer Vision)
+Utiliza **YOLOv11-Pose** bajo el capó para inferir 17 vectores articulares en tiempo real a partir del video. La matriz espacial es derivada en el tiempo para obtener métricas científicas (Rad/s, Rango de Movimiento ROM, Estabilidad de Centro de Masa).
+
+### 2. Clasificador Predictivo (Machine Learning)
+Un modelo **Random Forest** (entrenado y optimizado offline con *Scikit-Learn*) evalúa las métricas extraídas y clasifica binariamente la técnica como "Buena" (Probable Gol) o "Deficiente" (Probable Fallo).
+
+### 3. Fusión de Ground Truth (Paradigma Human-in-the-loop)
+El pilar metodológico más robusto de FIBA-UAO es su **Arquitectura de Fusión Tardía Asistida por el Humano**. Todo tiro deportivo consta de dos dimensiones: la *intrínseca* (la cinemática del cuerpo) y la *extrínseca* (la trayectoria real del balón influenciada por factores externos como fricción o bloqueos). 
+- **La limitación de los sistemas predictivos puros (Paradoja del Deporte):** El clasificador de ML es un experto en la dimensión intrínseca; puede predecir estadísticamente un gol con 85% de confianza por la perfección de la extensión de una pierna, aún cuando el impacto real haya pegado en el poste. Si el ecosistema asumiera la predicción del modelo como la verdad absoluta, el sistema emitiría consejos sesgados, obstaculizando el aprendizaje del deportista.
+- **La Solución HITL:** Para abordar esta brecha causal, se otorga al usuario (entrenador/jugador) la capacidad de inyectar la **Verdad Terreno (Ground Truth)**. A través del *GoalGrid* en el frontend, el humano corrige y etiqueta dónde cruzó realmente el balón. Al hacerlo, el backend anula el reporte inicial, empareja la técnica predicha contra la realidad reportada y reinicia el motor LLM para hallar justificaciones causales reales (ej. *"Tu velocidad de pierna fue de élite, pero al fallar la dirección al centro, debes revisar la estabilización de tu centro de gravedad"*). Así, se acepta que los modelos predictivos *no son infalibles*, y se abraza el papel del humano como validador esencial del bucle.
+
+### 4. Motor de Recomendación RAG (Generative AI)
+Orquestador que realiza búsquedas de similitud en bases de datos vectoriales (**ChromaDB**) para recuperar literatura técnica hiper-específica de futsal aplicable a la brecha detectada entre la biomecánica y el HITL Ground Truth. Se inyecta por contexto a un **LLM**, logrando que genere un consejo experto sin "alucinar", fundamentado estrictamente en datos matemáticos. El sistema se auto-audita mediante un **Evaluador Lexicográfico** que califica la Fidelidad (*Faithfulness*), Relevancia, y Contexto del feedback LLM antes de entregarlo.
+
+---
+
+## 📂 Organización del Repositorio
+
+Para favorecer la escalabilidad, el ecosistema está completamente desacoplado en dos grandes sub-módulos. 
+
+*Te invitamos a leer la documentación profunda de cada módulo ingresando a sus respectivas carpetas:*
+
+### ➡️ [`/backend`](./backend/README.md)
+Es el "cerebro" matemático. Una API asíncrona construida en **Python 3.13** y **FastAPI**. Contiene los scripts de entrenamiento del modelo offline (`scripts/`), la lógica base del orquestador unificado, el almacenamiento en memoria y los conectores a los modelos `.pt` (PyTorch) y `.joblib`.
+
+### ➡️ [`/frontend`](./frontend/README.md)
+Es el "laboratorio" visual. Una Single-Page Application construida en **Next.js 14**, **TypeScript** y **TailwindCSS**. Emplea diseño *Glassmorphism*, maneja el ciclo de vida asíncrono (*Polling*) para comunicarse con la API de predicción, y ofrece la interfaz táctil/interactiva de la grilla del arco.
+
+---
+
+## 🚀 Despliegue Local del Ecosistema
+
+Para poner a funcionar todo el laboratorio de analítica, se requiere levantar tanto las capacidades de inferencia como la interfaz web de manera simultánea (ídealmente en dos pestañas de terminal).
+
+**Pre-requisitos:** Node.js v20+, Python 3.13+, y una variable de entorno `OPENAI_API_KEY` válida agregada en `backend/.env`.
+
+#### Terminal 1: Arrancar el Ecosistema Python (Backend)
+```bash
+cd backend
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+
+# Iniciar el orquestador API
+uvicorn app.main:app --reload
+```
+*(El servidor lógico escuchará en `http://localhost:8000`)*
+
+#### Terminal 2: Arrancar la Interfaz Web (Frontend)
+```bash
+cd frontend
+npm install
+
+# Iniciar el servidor de Server-Side Rendering
+npm run dev
+```
+*(El dashboard interactivo estará listo en `http://localhost:3000`)*
+
+---
+
+## 📜 Licencia y Autoría
+
+Desarrollado por **Daniela Gómez** y **Manuel Enrique Luna** como componente práctico para la disertación de Tesis de Grado — Maestría en Inteligencia Artificial. *Queda restringido el uso comercial de los modelos pre-entrenados sin previa autorización académica de la institución.*
