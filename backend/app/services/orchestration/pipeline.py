@@ -1,94 +1,163 @@
+"""
+Main processing pipeline: Video → Biomechanics → Prediction → LLM Recommendation.
+
+Triggered as a FastAPI background task when a video is uploaded.
+"""
+
 import logging
-import numpy as np
+from uuid import UUID
 from pathlib import Path
 from ultralytics import YOLO
-from uuid import UUID
+from app.domain.models.shot import TechnicalClass
+from app.services.scoring.service import ScoringService
+from app.schemas.shot import ShotStatus, TechnicalCategory
+from app.services.retrieval.service import RetrievalService
 from app.repositories.files.shot_repository import ShotFileRepository
-from app.schemas.shot import ShotStatus
-from app.services.classification.features import FeaturePreparationService
-from app.services.classification.inference import ClassificationInferenceService
+from app.services.classification.inference import ShotInferenceService
+from app.services.recommendation.openai_gen import RecommendationGenerator
+from app.services.recommendation.rules_engine import RulesRecommendationEngine
 
 logger = logging.getLogger(__name__)
 
+POSE_MODEL_PATH = Path("app/repositories/models/yolo11x-pose.pt")
+
+
 class ProcessingPipeline:
     """
-    Real-world inference pipeline: 
-    Input: Player Video -> Output: Biomechanics + Predicted Quality.
+    End-to-end inference pipeline:
+
+        Video file → YOLO Pose → Feature extraction (Pipeline 1 features)
+        → ML prediction → Scoring → Rules → LLM recommendation
     """
+
     def __init__(self):
         self.repo = ShotFileRepository()
-        self.feature_svc = FeaturePreparationService()
-        self.inference_svc = ClassificationInferenceService()
-        
-        # Load Pose Model
-        self.pose_model_path = Path("app/repositories/models/yolo11x-pose.pt")
-        if not self.pose_model_path.exists():
-            logger.error(f"CRITICAL: Pose model not found at {self.pose_model_path}")
-            self.model = None
-        else:
-            self.model = YOLO(str(self.pose_model_path))
+        self.inference_svc = ShotInferenceService()
+        self.scoring_svc = ScoringService()
+        self.rules_engine = RulesRecommendationEngine()
+        self.retrieval_svc = RetrievalService()
+        self.generator = RecommendationGenerator()
 
-    async def process_new_shot(self, shot_id: UUID):
+        # Load YOLO pose model
+        if not POSE_MODEL_PATH.exists():
+            logger.error("CRITICAL: YOLO pose model not found at %s", POSE_MODEL_PATH)
+            self.pose_model = None
+        else:
+            self.pose_model = YOLO(str(POSE_MODEL_PATH))
+            logger.info("YOLO pose model loaded from %s", POSE_MODEL_PATH)
+
+    # ------------------------------------------------------------------
+    # Entry point
+    # ------------------------------------------------------------------
+
+    async def process_new_shot(self, shot_id: UUID) -> None:
         shot = self.repo.get_by_id(shot_id)
         if not shot:
-            logger.error(f"Shot {shot_id} not found in repository.")
+            logger.error("Shot %s not found in repository.", shot_id)
             return
-            
-        if not self.model:
-            logger.error("YOLO model not loaded. Aborting.")
+
+        if not self.pose_model:
+            logger.error("YOLO model not loaded — aborting pipeline for shot %s", shot_id)
             shot.status = ShotStatus.FAILED
             self.repo.save(shot)
             return
 
         try:
-            # 1. Update Status
-            logger.info(f"--- STARTING REAL ANALYSIS FOR SHOT: {shot_id} ---")
+            # ── Step 1: Run YOLO Pose on every frame ─────────────────
             shot.status = ShotStatus.PROCESSING
             self.repo.save(shot)
 
-            # 2. Run YOLO Pose (Batch mode for stability)
-            video_path = shot.video_id
-            logger.info(f"Step 1: Running YOLO Pose on {video_path}...")
-            
-            # results will be a list of Results objects
-            results = self.model(video_path, verbose=False)
-            
-            logger.info("Step 2: Processing frames...")
-            all_frames_kps = []
-            for res in results:
-                if hasattr(res, 'keypoints') and res.keypoints is not None:
-                    # Get the most confident person detected
-                    if len(res.keypoints.data) > 0:
-                        # Extract first person, all 17 keypoints
-                        kps = res.keypoints.data[0].cpu().numpy()
-                        all_frames_kps.append(kps)
+            logger.info("[%s] Step 1 — Running YOLO pose estimation...", shot_id)
+            keypoints_dict = self._run_pose_estimation(shot.video_id)
 
-            logger.info(f"Step 3: Found player in {len(all_frames_kps)} frames.")
-            
-            if not all_frames_kps:
-                raise ValueError("No player detected in any frame of the video.")
+            if not keypoints_dict:
+                raise ValueError("No player keypoints detected in any frame.")
 
-            # 4. Extract 5 Key Biomechanical Features
-            logger.info("Step 4: Computing biomechanical signatures...")
-            kp_dict = {str(i): k for i, k in enumerate(all_frames_kps)}
-            summary_features = self.feature_svc.prepare_shot_features(kp_dict)
-            
-            feature_names = self.feature_svc.get_feature_names()
-            shot.biomechanics = dict(zip(feature_names, summary_features.tolist()))
-            
-            # 5. Predict Technical Quality
-            logger.info("Step 5: Running ML Classifier (Random Forest)...")
-            quality_result = self.inference_svc.predict_shot_quality(shot_id, summary_features)
-            shot.classification = quality_result
-            
-            # 6. Finalize (Initial state, will be updated by user)
-            logger.info("Step 6: Finalizing record...")
+            logger.info("[%s] Detected player in %d frames.", shot_id, len(keypoints_dict))
+
+            # ── Step 2: Extract features + Predict ───────────────────
+            logger.info("[%s] Step 2 — Extracting biomechanical features & predicting...", shot_id)
+            prediction = self.inference_svc.predict(
+                shot_id=shot_id,
+                keypoints_dict=keypoints_dict,
+                zone_name=shot.impact_zone,  # may be None at this point
+            )
+            shot.biomechanics = prediction.get("feature_vector", {})
+            shot.classification = self._build_classification(shot_id, prediction)
+
+            # ── Step 3: Score using actual zone (if provided) or predicted ─
+            logger.info("[%s] Step 3 — Scoring...", shot_id)
+            zone = shot.impact_zone or (
+                "upper_left" if prediction.get("is_goal_predicted") else "out_of_goal"
+            )
+            shot.effectiveness = self.scoring_svc.get_score(shot_id, zone)
+            shot.status = ShotStatus.ANALYZED
+            self.repo.save(shot)
+
+            # ── Step 4: Rules-based feedback ─────────────────────────
+            logger.info("[%s] Step 4 — Running rules engine...", shot_id)
+            rules_feedback = self.rules_engine.generate_feedback(shot)
+
+            # ── Step 5: Retrieve technical context ───────────────────
+            logger.info("[%s] Step 5 — Retrieving technical context...", shot_id)
+            context = self.retrieval_svc.retrieve_context(shot)
+
+            # ── Step 6: Generate LLM recommendation ──────────────────
+            logger.info("[%s] Step 6 — Generating LLM recommendation...", shot_id)
+            recommendation = self.generator.generate_recommendation(
+                shot=shot,
+                retrieved_context=context,
+                rules_feedback=rules_feedback,
+            )
+            shot.recommendation = recommendation
             shot.status = ShotStatus.RECOMMENDATION_READY
             self.repo.save(shot)
-            
-            logger.info(f"--- PIPELINE SUCCESS FOR {shot_id} ---")
 
-        except Exception as e:
-            logger.error(f"!!! PIPELINE FAILED: {str(e)}")
+            logger.info("[%s] Pipeline completed successfully.", shot_id)
+
+        except Exception as exc:
+            logger.error("[%s] Pipeline failed: %s", shot_id, exc, exc_info=True)
             shot.status = ShotStatus.FAILED
             self.repo.save(shot)
+
+    # ------------------------------------------------------------------
+    # Helpers
+    # ------------------------------------------------------------------
+
+    def _run_pose_estimation(self, video_path: str) -> dict:
+        """
+        Run YOLO pose on all frames.
+
+        Returns
+        -------
+        dict : {str(frame_idx): [[x, y, conf], ...×17]}
+        """
+        results = self.pose_model(video_path, verbose=False, stream=True)
+        keypoints_dict = {}
+        for frame_idx, res in enumerate(results):
+            if (
+                hasattr(res, "keypoints")
+                and res.keypoints is not None
+                and len(res.keypoints.data) > 0
+            ):
+                # Take the most-confident person (first detected)
+                kps = res.keypoints.data[0].cpu().numpy().tolist()
+                keypoints_dict[str(frame_idx)] = kps
+        return keypoints_dict
+
+    def _build_classification(self, shot_id: UUID, prediction: dict):
+        """Convert the inference dict into the domain TechnicalClass object."""
+        is_goal = prediction.get("is_goal_predicted", False)
+        label = TechnicalCategory.GOOD if is_goal else TechnicalCategory.NEEDS_IMPROVEMENT
+
+        return TechnicalClass(
+            shot_id=shot_id,
+            predicted_label=label,
+            confidence=prediction.get("confidence", 0.0),
+            top_features=prediction.get("top_features", {}),
+            explanation=(
+                f"El modelo predice {'GOL' if is_goal else 'FALLO'} con "
+                f"{prediction.get('confidence', 0)*100:.0f}% de confianza. "
+                f"Variables más influyentes: {', '.join(prediction.get('top_features', {}).keys())}."
+            ),
+        )

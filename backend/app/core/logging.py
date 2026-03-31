@@ -1,6 +1,5 @@
-import logging
 import sys
-import json
+import logging
 from datetime import datetime
 
 class StructuredLogger:

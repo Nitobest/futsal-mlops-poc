@@ -24,24 +24,47 @@ class RetrievalService:
 
     def retrieve_context(self, shot: Shot) -> List[Dict]:
         """
-        Retrieves relevant technical tips based on shot metadata.
+        Retrieves relevant technical tips based on Pipeline 1 biomechanical features.
+        Categories match the updated kb.json.
         """
         results = []
-        
-        # 1. Match by detected issues
-        biomechanics = shot.biomechanics or {}
-        if biomechanics.get("max_knee_angle", 180) < 140:
-            results.extend([item for item in self.knowledge_base if item["category"] == "knee_extension"])
-            
-        if biomechanics.get("com_stability_x", 0) > 5.0:
-            results.extend([item for item in self.knowledge_base if item["category"] == "com_stability"])
+        bio = shot.biomechanics or {}
 
-        # 2. Match by impact zone
+        # --- Pipeline 1 feature thresholds ---
+        if bio.get("impact_right_knee_angle") is not None and bio["impact_right_knee_angle"] < 1.8:
+            results += [t for t in self.knowledge_base if t["category"] == "over_flexion_knee"]
+
+        if bio.get("peak_vel_delta_right_leg_angle") is not None and bio["peak_vel_delta_right_leg_angle"] < 4.0:
+            results += [t for t in self.knowledge_base if t["category"] == "low_leg_power"]
+
+        if bio.get("rom_torso_angle") is not None and bio["rom_torso_angle"] > 0.6:
+            results += [t for t in self.knowledge_base if t["category"] == "excess_torso_rotation"]
+
+        if bio.get("swing_center_mass_y_norm") is not None and bio["swing_center_mass_y_norm"] > 0.15:
+            results += [t for t in self.knowledge_base if t["category"] == "poor_balance"]
+
+        if bio.get("timing_peak_delta_right_leg_angle") is not None and bio["timing_peak_delta_right_leg_angle"] > 0.8:
+            results += [t for t in self.knowledge_base if t["category"] == "late_kick_timing"]
+
+        if bio.get("rom_right_knee_angle") is not None and bio["rom_right_knee_angle"] < 0.8:
+            results += [t for t in self.knowledge_base if t["category"] == "rom_knee"]
+
+        if bio.get("impact_torso_angle") is not None and bio["impact_torso_angle"] > 1.8:
+            results += [t for t in self.knowledge_base if t["category"] == "impact_torso"]
+
+        # --- Zone-based tips ---
         if shot.impact_zone == "center":
-            results.extend([item for item in self.knowledge_base if item["category"] == "center_shot"])
+            results += [t for t in self.knowledge_base if t["category"] == "center_shot"]
         elif shot.impact_zone in ["upper_left", "upper_right", "lower_left", "lower_right"]:
-            results.extend([item for item in self.knowledge_base if item["category"] == "corner_shot"])
+            results += [t for t in self.knowledge_base if t["category"] == "corner_shot"]
 
-        # Deduplicate and return top 3
-        unique_results = {res["id"]: res for res in results}.values()
-        return list(unique_results)[:3]
+        # Sort by priority and deduplicate
+        priority_order = {"high": 0, "medium": 1, "low": 2}
+        unique = {t["id"]: t for t in results}
+        sorted_tips = sorted(unique.values(), key=lambda t: priority_order.get(t.get("priority", "low"), 2))
+
+        # Always include general tip if nothing matched
+        if not sorted_tips:
+            sorted_tips = [t for t in self.knowledge_base if t["category"] == "general_technique"]
+
+        return sorted_tips[:3]

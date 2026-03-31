@@ -1,14 +1,14 @@
 import shutil
 import os
 from pathlib import Path
-from fastapi import APIRouter, UploadFile, File, HTTPException, Depends, BackgroundTasks
 from uuid import UUID, uuid4
 from typing import List, Optional
 from app.domain.models.shot import Shot
-from app.schemas.shot import Shot as ShotSchema, ShotStatus, ShotDetail
-from app.repositories.files.shot_repository import ShotFileRepository
-from app.services.orchestration.pipeline import ProcessingPipeline
 from app.services.scoring.service import ScoringService
+from app.services.orchestration.pipeline import ProcessingPipeline
+from app.repositories.files.shot_repository import ShotFileRepository
+from app.schemas.shot import Shot as ShotSchema, ShotStatus, ShotDetail
+from fastapi import APIRouter, UploadFile, File, HTTPException, Depends, BackgroundTasks
 
 router = APIRouter(prefix="/api/v1/shots", tags=["shots"])
 

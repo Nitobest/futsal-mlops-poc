@@ -1,0 +1,78 @@
+[
+  {
+    "id": "tip_001",
+    "category": "over_flexion_knee",
+    "technical_tip": "Extiende completamente la rodilla derecha en el momento del impacto. Una rodilla demasiado flexionada reduce la transferencia de potencia al balón y aumenta el riesgo de disparar por encima del arco.",
+    "evidence_threshold": "impact_right_knee_angle < 1.8",
+    "reference": "Lees & Nolan (2002) — mechanics of the instep kick",
+    "priority": "high"
+  },
+  {
+    "id": "tip_002",
+    "category": "low_leg_power",
+    "technical_tip": "Trabaja en la fase de impulso (backswing): cuanto mayor sea el recorrido de la pierna antes del impacto, mayor será la velocidad angular y la potencia del tiro. Practica péndulos de pierna completos.",
+    "evidence_threshold": "peak_vel_delta_right_leg_angle < 4.0",
+    "reference": "Barfield (1998) — biomechanics of kicking",
+    "priority": "high"
+  },
+  {
+    "id": "tip_003",
+    "category": "excess_torso_rotation",
+    "technical_tip": "Controla la rotación del torso: un giro excesivo del tronco desalinea los hombros respecto al objetivo y reduce la precisión. Mantén los hombros apuntando hacia el arco durante el golpeo.",
+    "evidence_threshold": "rom_torso_angle > 0.6",
+    "reference": "Lees et al. (2010) — trunk movement in kicking",
+    "priority": "medium"
+  },
+  {
+    "id": "tip_004",
+    "category": "poor_balance",
+    "technical_tip": "Mejora la estabilidad del centro de masa durante la carrera de aproximación. Una oscilación vertical alta del centro de masa indica desequilibrio que afecta la dirección del disparo.",
+    "evidence_threshold": "swing_center_mass_y_norm > 0.15",
+    "reference": "Orloff et al. (2008) — balance and kicking accuracy",
+    "priority": "medium"
+  },
+  {
+    "id": "tip_005",
+    "category": "late_kick_timing",
+    "technical_tip": "Anticipa el momento del golpe: el pico de velocidad de la pierna debe ocurrir en la fase media del movimiento, no al final. Una cadencia más anticipada maximiza la aceleración antes del contacto con el balón.",
+    "evidence_threshold": "timing_peak_delta_right_leg_angle > 0.8",
+    "reference": "Nunome et al. (2006) — kicking biomechanics timing",
+    "priority": "high"
+  },
+  {
+    "id": "tip_006",
+    "category": "corner_shot",
+    "technical_tip": "Para disparar a las esquinas del arco, activa la rotación de caderas hacia el lado contrario al balón y sigue el movimiento con el pie apuntando al objetivo. Las esquinas superiores son las zonas de mayor dificultad para el portero.",
+    "evidence_threshold": "impact_zone in corner zones",
+    "priority": "medium"
+  },
+  {
+    "id": "tip_007",
+    "category": "center_shot",
+    "technical_tip": "Evita disparar al centro del arco. Varía el punto de impacto hacia los postes o las esquinas con un leve giro del pie de apoyo al momento de patear.",
+    "evidence_threshold": "impact_zone == center",
+    "priority": "medium"
+  },
+  {
+    "id": "tip_008",
+    "category": "rom_knee",
+    "technical_tip": "Un mayor rango de movimiento de la rodilla durante la fase de swing indica una buena carga de la pierna. Si el ROM es bajo, trabaja en flexibilidad del cuádriceps y movilidad de cadera.",
+    "evidence_threshold": "rom_right_knee_angle < 0.8",
+    "reference": "Kellis & Katis (2007) — kicking ROM analysis",
+    "priority": "low"
+  },
+  {
+    "id": "tip_009",
+    "category": "impact_torso",
+    "technical_tip": "En el momento del impacto, el torso debe estar ligeramente inclinado hacia adelante y sobre el balón. Una inclinación excesiva hacia atrás eleva la trayectoria del balón y reduce la precisión.",
+    "evidence_threshold": "impact_torso_angle > 1.8",
+    "priority": "medium"
+  },
+  {
+    "id": "tip_010",
+    "category": "general_technique",
+    "technical_tip": "La consistencia es clave: practica el tiro con el mismo patrón de carrera de aproximación, el mismo pie de apoyo y el mismo punto de contacto en el empeine. La repetición construye memoria muscular.",
+    "evidence_threshold": null,
+    "priority": "low"
+  }
+]

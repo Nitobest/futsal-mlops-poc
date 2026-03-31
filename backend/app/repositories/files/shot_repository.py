@@ -1,4 +1,3 @@
-import os
 import json
 from uuid import UUID
 from pathlib import Path

@@ -2,7 +2,7 @@ from uuid import UUID
 from enum import Enum
 from datetime import datetime
 from pydantic import BaseModel, Field
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Any
 
 
 class ShotStatus(str, Enum):
@@ -35,14 +35,45 @@ class TechnicalClassSchema(BaseModel):
 
 
 class BiomechanicalVariableSchema(BaseModel):
-    mean_height: Optional[float] = None
-    max_knee_angle: Optional[float] = None
-    mean_knee_angle: Optional[float] = None
-    com_stability_x: Optional[float] = None
-    com_stability_y: Optional[float] = None
+    """
+    Flexible schema that accepts the full set of Pipeline 1 features.
+    All fields are optional since they depend on video quality/frame count.
+    """
+    # Impact features (last 5 frames)
+    impact_right_knee_angle: Optional[float] = None
+    impact_torso_angle: Optional[float] = None
+    impact_center_mass_y_norm: Optional[float] = None
+    impact_right_wrist_y_norm: Optional[float] = None
+    impact_shoulder_width_norm: Optional[float] = None
+    impact_right_foot_hip_distance_norm: Optional[float] = None
+
+    # Peak velocity features
+    peak_vel_delta_right_leg_angle: Optional[float] = None
+    peak_vel_delta_torso_angle: Optional[float] = None
+    peak_vel_delta_right_knee_angle: Optional[float] = None
+    peak_vel_delta_center_mass_y_norm: Optional[float] = None
+
+    # Peak acceleration features
+    peak_accel_delta_right_leg_angle: Optional[float] = None
+    peak_accel_delta_torso_angle: Optional[float] = None
+
+    # Timing features
+    timing_peak_delta_right_leg_angle: Optional[float] = None
+    timing_peak_delta_torso_angle: Optional[float] = None
+
+    # Range of motion
+    rom_torso_angle: Optional[float] = None
+    rom_right_knee_angle: Optional[float] = None
+    rom_right_leg_angle: Optional[float] = None
+    rom_center_mass_y_norm: Optional[float] = None
+
+    # Swing phase features
+    swing_right_knee_angle: Optional[float] = None
+    swing_center_mass_y_norm: Optional[float] = None
+    swing_torso_angle: Optional[float] = None
 
     class Config:
-        extra = "allow"
+        extra = "allow"  # Accept any additional Pipeline 1 feature
 
 
 class ShotBase(BaseModel):
@@ -69,4 +100,5 @@ class ShotDetail(Shot):
     effectiveness: Optional[EffectivenessScoreSchema] = None
     classification: Optional[TechnicalClassSchema] = None
     biomechanics: Optional[BiomechanicalVariableSchema] = None
-    recommendation: Optional[Dict] = None
+    recommendation: Optional[Dict[str, Any]] = None
+    is_goal_probability: Optional[float] = None

@@ -1,25 +1,17 @@
+import sys
 import csv
 import json
 import logging
-import sys
-from collections import Counter, defaultdict
+import numpy as np
 from pathlib import Path
 from typing import Dict, List, Tuple
+from collections import Counter, defaultdict
 
-import numpy as np
 
 PROJECT_ROOT = Path(__file__).parent.parent.parent.parent
 sys.path.append(str(PROJECT_ROOT))
 
-ShotClassifierType = None
-try:
-    from app.src.classification.classifier import ShotClassifier as ShotClassifierType
-except ModuleNotFoundError as exc:
-    if exc.name != "sklearn":
-        raise
-
-
-class FallbackShotClassifier:
+class ShotClassifier:
     """Minimal replica of ShotClassifier for feature extraction without sklearn dependency."""
 
     def __init__(self):
@@ -198,7 +190,6 @@ class FallbackShotClassifier:
         return metrics
 
 
-ShotClassifier = ShotClassifierType if ShotClassifierType is not None else FallbackShotClassifier
 
 
 logger = logging.getLogger("exploratory_analysis")

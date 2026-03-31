@@ -14,16 +14,15 @@ Features extracted per video:
 - swing_*:       mean in a window around peak leg angular velocity
 """
 
+import sys
 import json
 import logging
-import sys
-from pathlib import Path
-
 import numpy as np
 import pandas as pd
+from pathlib import Path
 from scipy.signal import savgol_filter
 
-PROJECT_ROOT = Path(__file__).parent.parent.parent
+PROJECT_ROOT = Path(__file__).parent.parent.parent.parent
 sys.path.append(str(PROJECT_ROOT))
 
 logger = logging.getLogger("video_features")

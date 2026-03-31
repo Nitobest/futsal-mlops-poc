@@ -10,33 +10,28 @@ Validation: Stratified 5-Fold CV + Leave-One-Out as robustness check
 Metrics: AUC-ROC, balanced accuracy, F1 macro, precision, recall
 """
 
-import json
-import logging
 import sys
-from pathlib import Path
-
+import json
+import joblib
+import logging
 import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
-from sklearn.impute import SimpleImputer
-from sklearn.inspection import permutation_importance
-from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import (
-    balanced_accuracy_score,
-    confusion_matrix,
-    f1_score,
-    precision_score,
-    recall_score,
-    roc_auc_score,
-)
-from sklearn.model_selection import LeaveOneOut, StratifiedKFold
+from pathlib import Path
+from sklearn.base import clone
+import matplotlib.pyplot as plt
 from sklearn.pipeline import Pipeline
+from sklearn.impute import SimpleImputer
 from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LogisticRegression
+from sklearn.inspection import permutation_importance
+from sklearn.model_selection import LeaveOneOut, StratifiedKFold
+from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
+from sklearn.metrics import (balanced_accuracy_score, confusion_matrix, f1_score, precision_score, recall_score, roc_auc_score)
 
-PROJECT_ROOT = Path(__file__).parent.parent.parent
+matplotlib.use("Agg")
+
+PROJECT_ROOT = Path(__file__).parent.parent.parent.parent
 sys.path.append(str(PROJECT_ROOT))
 
 logger = logging.getLogger("shot_modeling")
@@ -45,6 +40,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(
 INPUT_CSV = PROJECT_ROOT / "data" / "processed" / "eda" / "video_level_features.csv"
 OUTPUT_DIR = PROJECT_ROOT / "data" / "processed" / "eda"
 CM_DIR = OUTPUT_DIR / "confusion_matrices"
+MODELS_DIR = PROJECT_ROOT / "data" / "artifacts" / "models"
 
 NAN_THRESHOLD = 0.20  # Drop features with >20% NaN
 
@@ -172,7 +168,6 @@ def run_stratified_kfold(X, y, model, needs_scaling: bool, n_splits: int = 5) ->
         X_train, X_test = X[train_idx], X[test_idx]
         y_train, y_test = y[train_idx], y[test_idx]
 
-        from sklearn.base import clone
         pipe = _build_pipeline(clone(model), needs_scaling)
         pipe.fit(X_train, y_train)
 
@@ -208,8 +203,6 @@ def run_stratified_kfold(X, y, model, needs_scaling: bool, n_splits: int = 5) ->
 
 def run_leave_one_out(X, y, model, needs_scaling: bool) -> dict:
     """Run leave-one-out cross-validation."""
-    from sklearn.base import clone
-
     loo = LeaveOneOut()
     n_classes = len(np.unique(y))
 
@@ -249,7 +242,6 @@ def compute_feature_importance(X, y, feature_names: list, models: dict) -> pd.Da
     records = []
 
     for model_name, (model, needs_scaling) in models.items():
-        from sklearn.base import clone
         pipe = _build_pipeline(clone(model), needs_scaling)
         pipe.fit(X, y)
 
@@ -283,8 +275,6 @@ def compute_feature_importance(X, y, feature_names: list, models: dict) -> pd.Da
 
 def export_logreg_coefficients(X, y, feature_names: list, path: Path, task_name: str) -> None:
     """Fit logistic regression on full data and export coefficients."""
-    from sklearn.base import clone
-
     model = LogisticRegression(C=1.0, class_weight="balanced", max_iter=1000, random_state=42)
     pipe = _build_pipeline(clone(model), needs_scaling=True)
     pipe.fit(X, y)
@@ -358,6 +348,21 @@ def export_results(all_results: dict, path: Path) -> None:
     with open(path, "w") as fp:
         json.dump(cleaned, fp, indent=2)
     logger.info("Results exported to %s", path)
+
+
+def _select_best_model(all_results: dict, models: dict) -> tuple:
+    """Select the best model for the 'goal' task by balanced accuracy mean."""
+    best_name = None
+    best_score = -1.0
+    for model_name in models:
+        task_results = all_results.get("goal", {}).get("models", {}).get(model_name, {})
+        score = task_results.get("kfold", {}).get("aggregated", {}).get("balanced_accuracy_mean", 0) or 0
+        if score > best_score:
+            best_score = score
+            best_name = model_name
+    model, needs_scaling = models[best_name]
+    logger.info("Best model for 'goal' task: %s (bal_acc=%.3f)", best_name, best_score)
+    return best_name, model, needs_scaling
 
 
 def main():
@@ -472,6 +477,19 @@ def main():
 
     # Export results JSON
     export_results(all_results, OUTPUT_DIR / "model_results.json")
+
+    # Export best model for API inference
+    best_name, best_model, best_needs_scaling = _select_best_model(all_results, models)
+    final_pipe = _build_pipeline(clone(best_model), best_needs_scaling)
+    final_pipe.fit(X, tasks["goal"]["y"])
+
+    MODELS_DIR.mkdir(parents=True, exist_ok=True)
+    model_path = MODELS_DIR / "best_model.joblib"
+    names_path = MODELS_DIR / "feature_names.joblib"
+    joblib.dump(final_pipe, model_path)
+    joblib.dump(feature_names, names_path)
+    logger.info("Best model (%s) exported to %s", best_name, model_path)
+    logger.info("Feature names exported to %s", names_path)
 
     logger.info("=" * 60)
     logger.info("Modeling complete. Outputs in %s", OUTPUT_DIR)

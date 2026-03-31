@@ -1,10 +1,16 @@
 import csv
-import logging
-import math
 import sys
-from collections import Counter, defaultdict
+import math
+import logging
+import matplotlib
+import numpy as np
+import pandas as pd
+import seaborn as sns
 from pathlib import Path
+import matplotlib.pyplot as plt
 from typing import Dict, List, Tuple
+from collections import Counter, defaultdict
+
 
 PROJECT_ROOT = Path(__file__).parent.parent.parent.parent
 sys.path.append(str(PROJECT_ROOT))
@@ -41,22 +47,7 @@ DESIRED_ZONE_ORDER = [
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger("eda_visualizations")
 
-try:
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-except ImportError:
-    plt = None
-    logger.error("matplotlib is required for plotting. Install it to generate graphs.")
-
-import numpy as np
-import pandas as pd
-
-try:
-    import seaborn as sns
-except ImportError:
-    sns = None
-
+matplotlib.use("Agg")
 
 def load_dataset(
     csv_path: Path,
