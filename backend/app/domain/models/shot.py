@@ -34,3 +34,4 @@ class Shot:
     classification: Optional[TechnicalClass] = None
     biomechanics: Optional[Dict] = None
     recommendation: Optional[Dict] = None
+    evaluation: Optional[Dict] = None  # RAG quality scores (faithfulness, answer_relevance, context_utilization)

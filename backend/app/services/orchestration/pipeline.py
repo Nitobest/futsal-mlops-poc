@@ -16,6 +16,7 @@ from app.repositories.files.shot_repository import ShotFileRepository
 from app.services.classification.inference import ShotInferenceService
 from app.services.recommendation.openai_gen import RecommendationGenerator
 from app.services.recommendation.rules_engine import RulesRecommendationEngine
+from app.services.recommendation.evaluator import RAGEvaluator
 
 logger = logging.getLogger(__name__)
 
@@ -37,6 +38,7 @@ class ProcessingPipeline:
         self.rules_engine = RulesRecommendationEngine()
         self.retrieval_svc = RetrievalService()
         self.generator = RecommendationGenerator()
+        self.evaluator = RAGEvaluator()
 
         # Load YOLO pose model
         if not POSE_MODEL_PATH.exists():
@@ -113,7 +115,26 @@ class ProcessingPipeline:
             shot.status = ShotStatus.RECOMMENDATION_READY
             self.repo.save(shot)
 
-            logger.info("[%s] Pipeline completed successfully.", shot_id)
+            # ── Step 7: Evaluate RAG quality ──────────────────────────
+            logger.info("[%s] Step 7 — Evaluating RAG recommendation quality...", shot_id)
+            evaluation = self.evaluator.evaluate_recommendation(
+                recommendation=recommendation,
+                retrieved_context=context,
+                rules_findings=rules_feedback,
+            )
+            shot.evaluation = evaluation
+            self.repo.save(shot)
+
+            logger.info(
+                "[%s] Pipeline completed. RAG scores — faithfulness=%.3f, "
+                "answer_relevance=%.3f, context_utilization=%.3f, overall=%.3f (%s)",
+                shot_id,
+                evaluation["faithfulness"],
+                evaluation["answer_relevance"],
+                evaluation["context_utilization"],
+                evaluation["overall_score"],
+                evaluation["interpretation"],
+            )
 
         except Exception as exc:
             logger.error("[%s] Pipeline failed: %s", shot_id, exc, exc_info=True)
