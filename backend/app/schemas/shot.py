@@ -101,4 +101,5 @@ class ShotDetail(Shot):
     classification: Optional[TechnicalClassSchema] = None
     biomechanics: Optional[BiomechanicalVariableSchema] = None
     recommendation: Optional[Dict[str, Any]] = None
+    evaluation: Optional[Dict[str, Any]] = None  # RAG quality scores
     is_goal_probability: Optional[float] = None

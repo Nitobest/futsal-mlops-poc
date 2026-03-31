@@ -79,7 +79,6 @@ class RecommendationGenerator:
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_prompt},
                 ],
-                temperature=0.7,
                 response_format={"type": "json_object"},
             )
             return json.loads(response.choices[0].message.content)

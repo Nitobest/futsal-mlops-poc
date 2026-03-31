@@ -8,7 +8,7 @@ import logging
 from uuid import UUID
 from pathlib import Path
 from ultralytics import YOLO
-from app.domain.models.shot import TechnicalClass
+from app.domain.models.shot import TechnicalClass, Shot
 from app.services.scoring.service import ScoringService
 from app.schemas.shot import ShotStatus, TechnicalCategory
 from app.services.retrieval.service import RetrievalService
@@ -96,16 +96,26 @@ class ProcessingPipeline:
             shot.status = ShotStatus.ANALYZED
             self.repo.save(shot)
 
+            self.generate_recommendation_and_evaluate(shot)
+
+        except Exception as exc:
+            logger.error("[%s] Pipeline failed: %s", shot_id, exc, exc_info=True)
+            shot.status = ShotStatus.FAILED
+            self.repo.save(shot)
+
+    def generate_recommendation_and_evaluate(self, shot: Shot) -> None:
+        """Runs the recommendation (rules + RAG + LLM) and evaluation steps for a shot."""
+        try:
             # ── Step 4: Rules-based feedback ─────────────────────────
-            logger.info("[%s] Step 4 — Running rules engine...", shot_id)
+            logger.info("[%s] Step 4 — Running rules engine...", shot.id)
             rules_feedback = self.rules_engine.generate_feedback(shot)
 
             # ── Step 5: Retrieve technical context ───────────────────
-            logger.info("[%s] Step 5 — Retrieving technical context...", shot_id)
+            logger.info("[%s] Step 5 — Retrieving technical context...", shot.id)
             context = self.retrieval_svc.retrieve_context(shot)
 
             # ── Step 6: Generate LLM recommendation ──────────────────
-            logger.info("[%s] Step 6 — Generating LLM recommendation...", shot_id)
+            logger.info("[%s] Step 6 — Generating LLM recommendation...", shot.id)
             recommendation = self.generator.generate_recommendation(
                 shot=shot,
                 retrieved_context=context,
@@ -116,7 +126,7 @@ class ProcessingPipeline:
             self.repo.save(shot)
 
             # ── Step 7: Evaluate RAG quality ──────────────────────────
-            logger.info("[%s] Step 7 — Evaluating RAG recommendation quality...", shot_id)
+            logger.info("[%s] Step 7 — Evaluating RAG recommendation quality...", shot.id)
             evaluation = self.evaluator.evaluate_recommendation(
                 recommendation=recommendation,
                 retrieved_context=context,
@@ -128,16 +138,15 @@ class ProcessingPipeline:
             logger.info(
                 "[%s] Pipeline completed. RAG scores — faithfulness=%.3f, "
                 "answer_relevance=%.3f, context_utilization=%.3f, overall=%.3f (%s)",
-                shot_id,
+                shot.id,
                 evaluation["faithfulness"],
                 evaluation["answer_relevance"],
                 evaluation["context_utilization"],
                 evaluation["overall_score"],
                 evaluation["interpretation"],
             )
-
         except Exception as exc:
-            logger.error("[%s] Pipeline failed: %s", shot_id, exc, exc_info=True)
+            logger.error("[%s] Recommendation pipeline failed: %s", shot.id, exc, exc_info=True)
             shot.status = ShotStatus.FAILED
             self.repo.save(shot)
 

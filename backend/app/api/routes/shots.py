@@ -49,10 +49,12 @@ async def upload_video(
 async def update_shot_zone(
     shot_id: UUID,
     zone: str,
-    repo: ShotFileRepository = Depends(get_repo)
+    background_tasks: BackgroundTasks,
+    repo: ShotFileRepository = Depends(get_repo),
+    pipeline: ProcessingPipeline = Depends(get_pipeline)
 ):
     """
-    Permite al usuario marcar la zona real de impacto.
+    Permite al usuario marcar la zona real de impacto, afectando el puntaje y regenerando recomendaciones LLM.
     """
     shot = repo.get_by_id(shot_id)
     if not shot:
@@ -60,7 +62,13 @@ async def update_shot_zone(
     
     shot.impact_zone = zone
     shot.effectiveness = ScoringService.get_score(shot_id, zone)
+    
+    # Lo regresamos a 'analyzed' para que el frontend reinicie el polling 
+    # y espere la nueva recomendación y scores.
+    shot.status = ShotStatus.ANALYZED
     repo.save(shot)
+    
+    background_tasks.add_task(pipeline.generate_recommendation_and_evaluate, shot)
     return shot
 
 @router.get("/{shot_id}", response_model=ShotDetail)
