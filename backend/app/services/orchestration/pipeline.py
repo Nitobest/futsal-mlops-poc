@@ -112,7 +112,7 @@ class ProcessingPipeline:
 
             # ── Step 5: Retrieve technical context ───────────────────
             logger.info("[%s] Step 5 — Retrieving technical context...", shot.id)
-            context = self.retrieval_svc.retrieve_context(shot)
+            context = self.retrieval_svc.retrieve_context(shot, rules_feedback)
 
             # ── Step 6: Generate LLM recommendation ──────────────────
             logger.info("[%s] Step 6 — Generating LLM recommendation...", shot.id)
