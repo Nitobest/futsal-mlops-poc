@@ -9,7 +9,7 @@ export const CoachingAI = ({ recommendation }: { recommendation?: Recommendation
   return (
     <div className="glass-dark rounded-2xl p-6 shadow-xl space-y-5 relative overflow-hidden group">
       <div className="absolute top-0 right-0 w-60 h-60 bg-brand-500/10 rounded-full blur-[80px] -translate-y-1/2 translate-x-1/3" />
-      
+
       <div className="flex items-center justify-between relative z-10">
         <div className="flex items-center gap-3">
           <div className="bg-brand-500 p-2 rounded-xl shadow-[0_0_20px_rgba(59,130,246,0.3)]">
@@ -39,8 +39,8 @@ export const CoachingAI = ({ recommendation }: { recommendation?: Recommendation
           </div>
           <div className="p-3 bg-white/5 rounded-xl border border-white/[0.05]">
             <p className="text-[9px] font-black text-brand-400 uppercase tracking-widest mb-1.5">Prioridad a Corregir</p>
-            <p className="text-sm font-bold text-white capitalize">
-              {recommendation.key_issue.replace(/_/g, ' ')}
+            <p className="text-sm font-bold text-white">
+              {recommendation.key_issue.replace(/_/g, ' ').toLowerCase().replace(/^\w/, c => c.toUpperCase())}
             </p>
           </div>
         </div>
