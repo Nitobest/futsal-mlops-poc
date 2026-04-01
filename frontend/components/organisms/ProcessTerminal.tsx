@@ -48,37 +48,37 @@ export const ProcessTerminal = ({ message, status }: { message: string, status: 
   const logs = getLogs();
 
   return (
-    <div className="glass-dark rounded-[2.5rem] p-8 shadow-2xl space-y-6 relative overflow-hidden border-brand-500/20">
-      <div className="absolute top-0 right-0 p-8 opacity-10">
-        <Activity size={120} className="text-brand-400" />
+    <div className="glass-dark rounded-2xl p-5 shadow-xl space-y-4 relative overflow-hidden border-brand-500/20">
+      <div className="absolute top-0 right-0 p-4 opacity-10 pointer-events-none">
+        <Activity size={80} className="text-brand-400" />
       </div>
       
       <div className="flex items-center justify-between relative z-10">
-        <div className="flex items-center gap-3">
-          <div className="p-2 bg-brand-500 rounded-xl shadow-[0_0_20px_rgba(59,130,246,0.5)]">
-            <Terminal size={20} className="text-white" />
+        <div className="flex items-center gap-2.5">
+          <div className="p-1.5 bg-brand-500 rounded-lg shadow-[0_0_15px_rgba(59,130,246,0.5)]">
+            <Terminal size={14} className="text-white" />
           </div>
-          <h3 className="font-bold text-white text-lg tracking-tight">Consola del Engine</h3>
+          <h3 className="font-bold text-white text-sm tracking-tight">Consola del Engine</h3>
         </div>
-        <div className="flex items-center gap-2 px-3 py-1 bg-white/5 rounded-full border border-white/10">
-          <div className={`w-2 h-2 rounded-full ${status === 'failed' ? 'bg-red-500' : 'bg-emerald-500'} animate-pulse`} />
-          <span className="text-[10px] font-bold text-white/60 uppercase tracking-widest">
+        <div className="flex items-center gap-2 px-2.5 py-1 bg-white/5 rounded-full border border-white/10">
+          <div className={`w-1.5 h-1.5 rounded-full ${status === 'failed' ? 'bg-red-500' : 'bg-emerald-500'} animate-pulse`} />
+          <span className="text-[9px] font-bold text-white/70 uppercase tracking-widest">
             {status === 'failed' ? 'Error del Sistema' : 'Motor Activo'}
           </span>
         </div>
       </div>
 
-      <div className="space-y-4 relative z-10">
-        <div className="flex items-center gap-4 p-4 bg-white/5 rounded-2xl border border-white/10 backdrop-blur-md">
+      <div className="space-y-3 relative z-10">
+        <div className="flex items-center gap-3 p-3 bg-white/5 rounded-xl border border-white/10 backdrop-blur-md">
           {status !== 'failed' && status !== 'completed' ? (
-             <Loader2 className="text-brand-400 animate-spin" size={24} />
+             <Loader2 className="text-brand-400 animate-spin" size={20} />
           ) : status === 'failed' ? (
-            <Activity className="text-red-500" size={24} />
+            <Activity className="text-red-500" size={20} />
           ) : (
-            <Activity className="text-emerald-500" size={24} />
+            <Activity className="text-emerald-500" size={20} />
           )}
           <div className="flex-1">
-            <p className="text-white font-medium mb-2">{message || 'Inicializando...'}</p>
+            <p className="text-white text-xs font-medium mb-1.5">{message || 'Inicializando...'}</p>
             <div className="w-full h-1 bg-white/10 rounded-full overflow-hidden">
               <div 
                 className={`h-full ${status === 'failed' ? 'bg-red-500' : 'bg-brand-500'} ${status !== 'failed' && status !== 'completed' ? 'animate-[shimmer_2s_infinite]' : ''}`}
@@ -88,7 +88,7 @@ export const ProcessTerminal = ({ message, status }: { message: string, status: 
           </div>
         </div>
 
-        <div className="font-mono text-xs text-brand-300/60 p-4 space-y-2 h-40 overflow-y-auto italic leading-relaxed border border-white/5 rounded-xl bg-black/20">
+        <div className="font-mono text-[10px] text-brand-300/60 p-3 space-y-1.5 h-28 overflow-y-auto italic leading-relaxed border border-white/5 rounded-xl bg-black/20">
           {logs.map((log, idx) => (
             <p key={idx} className={log.includes('[ERROR]') ? 'text-red-400' : ''}>
               {log}
