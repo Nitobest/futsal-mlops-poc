@@ -205,13 +205,20 @@ EPSILON = 1e-6
 
 
 def compute_body_height(keypoints: np.ndarray) -> float:
-    if keypoints.shape[0] <= 16:
+    """Estimate body height as the vertical span from nose to the lowest visible ankle."""
+    if keypoints.shape[0] < 1:
         return 0.0
     head_y = keypoints[0, 1]
-    ankle_y = keypoints[16, 1]
-    if head_y <= 0 or ankle_y <= 0:
+    if head_y <= 0:
         return 0.0
-    return max(ankle_y - head_y, 0.0)
+    ankle_ys = [
+        keypoints[idx, 1]
+        for idx in (15, 16)
+        if idx < keypoints.shape[0] and keypoints[idx, 1] > 0
+    ]
+    if not ankle_ys:
+        return 0.0
+    return max(max(ankle_ys) - head_y, 0.0)
 
 
 def compute_center_of_mass(keypoints: np.ndarray) -> Tuple[float, float]:
@@ -524,6 +531,56 @@ def build_dataset() -> Tuple[List[Dict[str, float]], List[str]]:
     return records, feature_names
 
 
+def compute_player_goal_rates(records: List[Dict[str, float]]) -> Dict[str, object]:
+    """Compute per-player goal rate to surface potential label-player confounding.
+
+    When a player always or never scores, their label correlates perfectly with
+    their identity. A model may learn player-specific biomechanics as a proxy
+    for the outcome rather than generalizable shooting patterns. This analysis
+    makes that risk visible before interpreting model results.
+    """
+    video_player: Dict[str, str] = {}
+    video_is_goal: Dict[str, int] = {}
+
+    for rec in records:
+        video = rec["video"]
+        video_player[video] = rec["player"]
+        video_is_goal[video] = int(rec["is_goal"])
+
+    player_video_count: Dict[str, int] = defaultdict(int)
+    player_goal_count: Dict[str, int] = defaultdict(int)
+
+    for video, player in video_player.items():
+        player_video_count[player] += 1
+        player_goal_count[player] += video_is_goal[video]
+
+    per_player: Dict[str, object] = {}
+    for player in sorted(player_video_count):
+        n = player_video_count[player]
+        g = player_goal_count[player]
+        per_player[player] = {
+            "videos": n,
+            "goals": g,
+            "misses": n - g,
+            "goal_rate": round(g / n, 3) if n > 0 else 0.0,
+        }
+
+    rate_values = [v["goal_rate"] for v in per_player.values()]
+
+    return {
+        "per_player": per_player,
+        "summary": {
+            "n_players": len(per_player),
+            "mean_goal_rate": float(np.mean(rate_values)),
+            "std_goal_rate": float(np.std(rate_values)),
+            "min_goal_rate": float(np.min(rate_values)),
+            "max_goal_rate": float(np.max(rate_values)),
+            "always_score": [p for p, v in per_player.items() if v["goal_rate"] == 1.0],
+            "never_score": [p for p, v in per_player.items() if v["goal_rate"] == 0.0],
+        },
+    }
+
+
 def safe_corr(x: np.ndarray, y: np.ndarray) -> float:
     """Compute correlation guarding against constant arrays."""
     if len(x) < 2:
@@ -670,6 +727,7 @@ def compute_statistics(records: List[Dict[str, float]], feature_names: List[str]
     stats["top_high_score_vs_low_features"] = top_feature_deltas(high_low_delta, "score_delta")
     stats["top_correlations_zone_value"] = corr_zone_sorted
     stats["top_correlations_goal"] = corr_goal_sorted
+    stats["player_goal_rate_analysis"] = compute_player_goal_rates(records)
 
     return stats
 
@@ -750,6 +808,22 @@ def main():
     logger.info("Zone distribution (frames): %s", stats.get("zone_distribution_frames", {}))
     logger.info("Top correlations with score: %s", stats.get("top_correlations_zone_value", []))
     logger.info("Top correlations with goal flag: %s", stats.get("top_correlations_goal", []))
+
+    player_analysis = stats.get("player_goal_rate_analysis", {})
+    player_summary = player_analysis.get("summary", {})
+    always_score = player_summary.get("always_score", [])
+    never_score = player_summary.get("never_score", [])
+    std_goal_rate = player_summary.get("std_goal_rate", 0.0)
+
+    if always_score or never_score or std_goal_rate > 0.3:
+        logger.warning(
+            "Player-label confounding risk detected: std_goal_rate=%.2f | "
+            "always_score=%s | never_score=%s. "
+            "Ensure player-level CV (StratifiedGroupKFold) is used in modeling.",
+            std_goal_rate,
+            always_score if always_score else "none",
+            never_score if never_score else "none",
+        )
 
 
 if __name__ == "__main__":
