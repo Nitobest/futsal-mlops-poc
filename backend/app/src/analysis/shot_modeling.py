@@ -6,7 +6,10 @@ Reads video_level_features.csv (n=96 videos) and trains classifiers for:
   Task B (ordinal): zone_group — out(0)=33, low(1-2)=26, high(3-5)=37
 
 Models: LogisticRegression, RandomForest, GradientBoosting
-Validation: Stratified 5-Fold CV + Leave-One-Out as robustness check
+Validation: StratifiedGroupKFold (5 folds, player as group) to prevent
+            data leakage from the same player appearing in train and test.
+            Player-level LeaveOneGroupOut (LOO) used as robustness check
+            for LogisticRegression.
 Metrics: AUC-ROC, balanced accuracy, F1 macro, precision, recall
 """
 
@@ -22,10 +25,16 @@ from sklearn.base import clone
 import matplotlib.pyplot as plt
 from sklearn.pipeline import Pipeline
 from sklearn.impute import SimpleImputer
-from sklearn.preprocessing import StandardScaler
+from sklearn.preprocessing import StandardScaler, LabelEncoder
 from sklearn.linear_model import LogisticRegression
 from sklearn.inspection import permutation_importance
-from sklearn.model_selection import LeaveOneOut, StratifiedKFold
+from sklearn.model_selection import (
+    LeaveOneGroupOut,
+    LeaveOneOut,
+    StratifiedGroupKFold,
+    StratifiedKFold,
+)
+from sklearn.utils.class_weight import compute_sample_weight
 from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
 from sklearn.metrics import (balanced_accuracy_score, confusion_matrix, f1_score, precision_score, recall_score, roc_auc_score)
 
@@ -99,24 +108,59 @@ def define_tasks(df: pd.DataFrame) -> dict:
     return tasks
 
 
+def get_player_groups(df: pd.DataFrame) -> np.ndarray:
+    """Encode player names as integer group labels for GroupKFold splitters.
+
+    Ensures that all videos from the same player are assigned to the same
+    fold, preventing the model from learning player-specific biomechanics
+    as a proxy for the shot outcome label.
+    """
+    return LabelEncoder().fit_transform(df["player"].values)
+
+
+def compute_class_sample_weights(y: np.ndarray) -> np.ndarray:
+    """Compute per-sample weights inversely proportional to class frequency.
+
+    Used for estimators that do not support the class_weight parameter
+    (e.g. GradientBoostingClassifier). Produces the same balancing effect
+    as class_weight='balanced' in LogisticRegression and RandomForest.
+    """
+    return compute_sample_weight(class_weight="balanced", y=y)
+
+
 def get_models() -> dict:
-    """Return dict of model_name -> (estimator, needs_scaling)."""
+    """Return dict of model_name -> (estimator, needs_scaling, needs_sample_weight).
+
+    needs_scaling:       whether the pipeline should include a StandardScaler step.
+    needs_sample_weight: whether sample weights must be passed at fit time to
+                         compensate for class imbalance (used for estimators that
+                         do not support class_weight natively, e.g. GradientBoosting).
+    """
     return {
         "LogisticRegression": (
-            LogisticRegression(C=1.0, class_weight="balanced", max_iter=1000, random_state=42),
-            True,
+            # C=0.1 provides stronger regularization than the default C=1.0.
+            # This is necessary for numerical stability during player-level LOO:
+            # some player folds have extreme class imbalance, which combined with
+            # class_weight='balanced' produces very large per-sample weights.
+            # With C=1.0 the optimizer overflows; C=0.1 keeps gradients bounded.
+            # max_iter=5000 ensures convergence in the most difficult folds.
+            LogisticRegression(C=0.1, class_weight="balanced", max_iter=5000, random_state=42),
+            True,   # needs_scaling
+            False,  # needs_sample_weight — handled via class_weight
         ),
         "RandomForest": (
             RandomForestClassifier(
                 n_estimators=200, max_depth=5, class_weight="balanced", random_state=42
             ),
-            False,
+            False,  # needs_scaling
+            False,  # needs_sample_weight — handled via class_weight
         ),
         "GradientBoosting": (
             GradientBoostingClassifier(
                 n_estimators=100, max_depth=3, learning_rate=0.1, random_state=42
             ),
-            False,
+            False,  # needs_scaling
+            True,   # needs_sample_weight — no native class_weight support
         ),
     }
 
@@ -155,21 +199,51 @@ def _compute_fold_metrics(y_true, y_pred, y_proba, n_classes: int) -> dict:
     return metrics
 
 
-def run_stratified_kfold(X, y, model, needs_scaling: bool, n_splits: int = 5) -> dict:
-    """Run stratified k-fold cross-validation."""
-    skf = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=42)
+def run_stratified_kfold(
+    X,
+    y,
+    model,
+    needs_scaling: bool,
+    needs_sample_weight: bool = False,
+    groups: np.ndarray = None,
+    n_splits: int = 5,
+) -> dict:
+    """Run stratified k-fold cross-validation.
+
+    Args:
+        needs_sample_weight: When True, per-sample class-balancing weights are
+            computed from the training fold and forwarded to the estimator's fit
+            method. Use this for estimators that do not support class_weight
+            natively (e.g. GradientBoostingClassifier).
+        groups: Optional integer array of group labels (one per sample). When
+            provided, StratifiedGroupKFold is used instead of StratifiedKFold so
+            that all samples belonging to the same group (player) are always in
+            the same fold. This prevents data leakage caused by the same player
+            appearing in both train and test.
+    """
+    if groups is not None:
+        splitter = StratifiedGroupKFold(n_splits=n_splits, shuffle=True, random_state=42)
+        split_iter = splitter.split(X, y, groups=groups)
+    else:
+        split_iter = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=42).split(X, y)
+
     n_classes = len(np.unique(y))
 
     fold_metrics = []
     all_y_true = []
     all_y_pred = []
 
-    for fold, (train_idx, test_idx) in enumerate(skf.split(X, y)):
+    for fold, (train_idx, test_idx) in enumerate(split_iter):
         X_train, X_test = X[train_idx], X[test_idx]
         y_train, y_test = y[train_idx], y[test_idx]
 
         pipe = _build_pipeline(clone(model), needs_scaling)
-        pipe.fit(X_train, y_train)
+
+        if needs_sample_weight:
+            fit_params = {"model__sample_weight": compute_class_sample_weights(y_train)}
+            pipe.fit(X_train, y_train, **fit_params)
+        else:
+            pipe.fit(X_train, y_train)
 
         y_pred = pipe.predict(X_test)
         y_proba = pipe.predict_proba(X_test) if hasattr(pipe, "predict_proba") else None
@@ -201,21 +275,48 @@ def run_stratified_kfold(X, y, model, needs_scaling: bool, n_splits: int = 5) ->
     }
 
 
-def run_leave_one_out(X, y, model, needs_scaling: bool) -> dict:
-    """Run leave-one-out cross-validation."""
-    loo = LeaveOneOut()
+def run_leave_one_out(
+    X,
+    y,
+    model,
+    needs_scaling: bool,
+    needs_sample_weight: bool = False,
+    groups: np.ndarray = None,
+) -> dict:
+    """Run leave-one-out cross-validation.
+
+    Args:
+        needs_sample_weight: When True, per-sample class-balancing weights are
+            computed from the training fold and forwarded to the estimator's fit
+            method. Mirrors the same parameter in run_stratified_kfold.
+        groups: Optional integer array of group labels. When provided,
+            LeaveOneGroupOut is used instead of LeaveOneOut, holding out all
+            videos of one player per iteration (player-level LOO). This is the
+            correct robustness check when groups are used in the primary CV.
+    """
+    if groups is not None:
+        splitter = LeaveOneGroupOut()
+        split_iter = splitter.split(X, y, groups=groups)
+    else:
+        split_iter = LeaveOneOut().split(X)
+
     n_classes = len(np.unique(y))
 
     all_y_true = []
     all_y_pred = []
     all_y_proba = []
 
-    for train_idx, test_idx in loo.split(X):
+    for train_idx, test_idx in split_iter:
         X_train, X_test = X[train_idx], X[test_idx]
         y_train, y_test = y[train_idx], y[test_idx]
 
         pipe = _build_pipeline(clone(model), needs_scaling)
-        pipe.fit(X_train, y_train)
+
+        if needs_sample_weight:
+            fit_params = {"model__sample_weight": compute_class_sample_weights(y_train)}
+            pipe.fit(X_train, y_train, **fit_params)
+        else:
+            pipe.fit(X_train, y_train)
 
         y_pred = pipe.predict(X_test)
         all_y_true.append(y_test[0])
@@ -241,9 +342,12 @@ def compute_feature_importance(X, y, feature_names: list, models: dict) -> pd.Da
     """Compute feature importance from RF (Gini) and permutation importance."""
     records = []
 
-    for model_name, (model, needs_scaling) in models.items():
+    for model_name, (model, needs_scaling, needs_sample_weight) in models.items():
         pipe = _build_pipeline(clone(model), needs_scaling)
-        pipe.fit(X, y)
+        if needs_sample_weight:
+            pipe.fit(X, y, model__sample_weight=compute_class_sample_weights(y))
+        else:
+            pipe.fit(X, y)
 
         # Gini importance for tree-based models
         estimator = pipe.named_steps["model"]
@@ -360,7 +464,7 @@ def _select_best_model(all_results: dict, models: dict) -> tuple:
         if score > best_score:
             best_score = score
             best_name = model_name
-    model, needs_scaling = models[best_name]
+    model, needs_scaling, needs_sample_weight = models[best_name]
     logger.info("Best model for 'goal' task: %s (bal_acc=%.3f)", best_name, best_score)
     return best_name, model, needs_scaling
 
@@ -375,9 +479,16 @@ def main():
     feature_cols = get_feature_columns(df)
     X = df[feature_cols].values.astype(float)
     feature_names = feature_cols
+    groups = get_player_groups(df)
 
     tasks = define_tasks(df)
     models = get_models()
+
+    logger.info(
+        "Player-level CV groups: %d players across %d videos",
+        len(np.unique(groups)),
+        len(groups),
+    )
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     CM_DIR.mkdir(parents=True, exist_ok=True)
@@ -392,11 +503,15 @@ def main():
 
         task_results = {"description": task_info["description"], "models": {}}
 
-        for model_name, (model, needs_scaling) in models.items():
+        for model_name, (model, needs_scaling, needs_sample_weight) in models.items():
             logger.info("  Model: %s", model_name)
 
-            # Stratified 5-Fold
-            kfold_results = run_stratified_kfold(X, y, model, needs_scaling)
+            # Stratified 5-Fold (player-grouped)
+            kfold_results = run_stratified_kfold(
+                X, y, model, needs_scaling,
+                needs_sample_weight=needs_sample_weight,
+                groups=groups,
+            )
             agg = kfold_results["aggregated"]
             logger.info(
                 "    5-Fold CV: bal_acc=%.3f+/-%.3f, AUC=%.3f+/-%.3f, F1=%.3f+/-%.3f",
@@ -418,11 +533,15 @@ def main():
                 cm_path,
             )
 
-            # LOO (only for LogisticRegression to save time)
+            # Player-level LOO (only for LogisticRegression to save time)
             loo_results = None
             if model_name == "LogisticRegression":
-                logger.info("    Running LOO for %s...", model_name)
-                loo_results = run_leave_one_out(X, y, model, needs_scaling)
+                logger.info("    Running player-level LOO for %s...", model_name)
+                loo_results = run_leave_one_out(
+                    X, y, model, needs_scaling,
+                    needs_sample_weight=needs_sample_weight,
+                    groups=groups,
+                )
                 loo_m = loo_results["metrics"]
                 logger.info(
                     "    LOO: bal_acc=%.3f, AUC=%.3f, F1=%.3f",

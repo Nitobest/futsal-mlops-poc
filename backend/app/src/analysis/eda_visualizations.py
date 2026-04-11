@@ -766,6 +766,78 @@ def plot_player_ball_scatter(df: pd.DataFrame, output_path: Path) -> None:
     logger.info("Saved player ball impact scatter to %s", output_path)
 
 
+CORRELATION_FEATURES = [
+    "center_mass_y_norm",
+    "right_wrist_y_norm",
+    "shoulder_width_norm",
+    "right_foot_hip_distance_norm",
+    "torso_angle",
+    "right_leg_angle",
+    "right_elbow_angle",
+    "right_knee_angle",
+    "delta_right_wrist_y_norm",
+    "delta_torso_angle",
+]
+
+
+def plot_feature_correlation_matrix(df: pd.DataFrame, output_path: Path) -> None:
+    """Plot Pearson correlation matrix for key biomechanical features.
+
+    Reveals multicollinearity between features before interpreting model
+    feature importance. Highly correlated pairs (|r| > 0.8) may inflate
+    or suppress individual importance scores in downstream models.
+    """
+    if plt is None:
+        logger.warning("matplotlib not available; skipping correlation matrix.")
+        return
+
+    available = [f for f in CORRELATION_FEATURES if f in df.columns]
+    if len(available) < 2:
+        logger.warning("Not enough features available for correlation matrix.")
+        return
+
+    corr = df[available].dropna().corr()
+
+    short_names = {
+        col: col.replace("_norm", "").replace("delta_", "Δ").replace("_", " ")
+        for col in available
+    }
+    corr.index = [short_names[c] for c in corr.index]
+    corr.columns = [short_names[c] for c in corr.columns]
+
+    fig, ax = plt.subplots(figsize=(10, 8))
+
+    if sns is not None:
+        sns.heatmap(
+            corr,
+            ax=ax,
+            annot=True,
+            fmt=".2f",
+            cmap="coolwarm",
+            center=0,
+            vmin=-1,
+            vmax=1,
+            square=True,
+            linewidths=0.5,
+        )
+    else:
+        im = ax.imshow(corr.values, cmap="coolwarm", vmin=-1, vmax=1, aspect="auto")
+        fig.colorbar(im, ax=ax)
+        ax.set_xticks(range(len(corr.columns)))
+        ax.set_yticks(range(len(corr.index)))
+        ax.set_xticklabels(corr.columns, rotation=45, ha="right")
+        ax.set_yticklabels(corr.index)
+        for i in range(len(corr.index)):
+            for j in range(len(corr.columns)):
+                ax.text(j, i, f"{corr.values[i, j]:.2f}", ha="center", va="center", fontsize=7)
+
+    ax.set_title("Correlation matrix — key biomechanical features", fontsize=13, pad=12)
+    fig.tight_layout()
+    fig.savefig(output_path, dpi=150)
+    plt.close(fig)
+    logger.info("Feature correlation matrix saved to %s", output_path)
+
+
 def main():
     if plt is None:
         logger.error("matplotlib is not available; aborting visualization generation.")
@@ -894,6 +966,8 @@ def main():
         plot_player_performance(df, player_dir / "player_performance.png")
         plot_player_biomechanical_distributions(df, player_dir)
         plot_player_ball_scatter(df, player_dir / "player_ball_impacts.png")
+
+        plot_feature_correlation_matrix(df, FIGURES_DIR / "feature_correlation_matrix.png")
 
 
 if __name__ == "__main__":
