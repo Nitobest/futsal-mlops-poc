@@ -138,13 +138,15 @@ def get_models() -> dict:
     """
     return {
         "LogisticRegression": (
-            # C=0.1 provides stronger regularization than the default C=1.0.
-            # This is necessary for numerical stability during player-level LOO:
-            # some player folds have extreme class imbalance, which combined with
-            # class_weight='balanced' produces very large per-sample weights.
-            # With C=1.0 the optimizer overflows; C=0.1 keeps gradients bounded.
-            # max_iter=5000 ensures convergence in the most difficult folds.
-            LogisticRegression(C=0.1, class_weight="balanced", max_iter=5000, random_state=42),
+            # solver='saga': stochastic gradient — one sample per step, never
+            # builds a full batch gradient, so it cannot overflow even in the
+            # most imbalanced player-level LOO folds. lbfgs (default) computes
+            # full batch gradients which overflow with class_weight='balanced'
+            # when a fold contains only one class or extreme ratio.
+            # C=0.1 + max_iter=5000: regularization + convergence budget.
+            LogisticRegression(
+                C=0.1, class_weight="balanced", max_iter=5000, solver="saga", random_state=42
+            ),
             True,   # needs_scaling
             False,  # needs_sample_weight — handled via class_weight
         ),
@@ -343,6 +345,8 @@ def compute_feature_importance(X, y, feature_names: list, models: dict) -> pd.Da
     records = []
 
     for model_name, (model, needs_scaling, needs_sample_weight) in models.items():
+        if model_name == "LogisticRegression":
+            continue  # coefficient analysis handled by export_logreg_coefficients
         pipe = _build_pipeline(clone(model), needs_scaling)
         if needs_sample_weight:
             pipe.fit(X, y, model__sample_weight=compute_class_sample_weights(y))
@@ -379,7 +383,9 @@ def compute_feature_importance(X, y, feature_names: list, models: dict) -> pd.Da
 
 def export_logreg_coefficients(X, y, feature_names: list, path: Path, task_name: str) -> None:
     """Fit logistic regression on full data and export coefficients."""
-    model = LogisticRegression(C=1.0, class_weight="balanced", max_iter=1000, random_state=42)
+    model = LogisticRegression(
+        C=0.01, class_weight="balanced", max_iter=5000, solver="saga", random_state=42
+    )
     pipe = _build_pipeline(clone(model), needs_scaling=True)
     pipe.fit(X, y)
 
