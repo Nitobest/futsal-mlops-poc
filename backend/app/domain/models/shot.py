@@ -28,6 +28,7 @@ class Shot:
     ball_center_y: Optional[float] = None
     timestamp: datetime = field(default_factory=datetime.utcnow)
     status: ShotStatus = ShotStatus.QUEUED
+    is_simulated: bool = False
     
     # Relationships
     effectiveness: Optional[EffectivenessScore] = None

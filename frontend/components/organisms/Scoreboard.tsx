@@ -5,7 +5,9 @@ import { Badge } from '../atoms/Badge';
 import { ShotDetail } from '../../types/shot';
 
 export const Scoreboard = ({ result }: { result: ShotDetail }) => {
-  const isGoal = result.effectiveness?.is_goal;
+  const hasHITL = !!result.effectiveness;
+  const isMLGoalPredicted = result.classification?.predicted_label === 'good_technique';
+  const isGoal = hasHITL ? result.effectiveness?.is_goal : isMLGoalPredicted;
 
   return (
     <Card className="relative overflow-hidden border-none shadow-sm h-full">
@@ -13,13 +15,19 @@ export const Scoreboard = ({ result }: { result: ShotDetail }) => {
         <Trophy className="text-brand-500 opacity-5" size={100} />
       </div>
 
+      {result.is_simulated && (
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 opacity-5 pointer-events-none rotate-[-15deg]">
+          <span className="text-[120px] font-black text-brand-600 tracking-tighter whitespace-nowrap">SIMULACIÓN</span>
+        </div>
+      )}
+
       <div className="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div className="space-y-2">
-          <Badge variant={isGoal ? 'success' : (isGoal === false ? 'warning' : 'brand')}>
-            {isGoal ? 'GOL REGISTRADO' : (isGoal === false ? 'FUERA O ATAJADA' : 'ZONA DE IMPACTO')}
+          <Badge variant={hasHITL ? (isGoal ? 'success' : 'warning') : 'brand'}>
+            {hasHITL ? (isGoal ? 'GOL REGISTRADO' : 'FUERA O ATAJADA') : (isGoal ? 'PREDICCIÓN ML: GOL' : 'PREDICCIÓN ML: FALLO')}
           </Badge>
           <h2 className="text-3xl md:text-4xl font-black text-slate-900 tracking-tighter capitalize leading-tight">
-            {result.impact_zone ? result.impact_zone.replace(/_/g, ' ') : 'Procesando...'}
+            {hasHITL ? result.impact_zone?.replace(/_/g, ' ') : (isGoal ? 'Posible Gol' : 'Posible Fallo')}
           </h2>
           <div className="flex items-center gap-2 text-slate-400 font-medium text-xs">
             <Target size={14} /> Futsal Precision Analytics
@@ -53,7 +61,7 @@ export const Scoreboard = ({ result }: { result: ShotDetail }) => {
         <div className="p-3 bg-slate-50/80 rounded-xl border border-slate-100">
           <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Evaluación Categoría</p>
           <p className="text-sm font-bold text-slate-800 capitalize truncate">
-            {result.effectiveness?.category?.replace(/_/g, ' ') || 'N/A'}
+            {result.effectiveness?.category ? result.effectiveness.category.replace(/_/g, ' ') : 'Pendiente HITL'}
           </p>
         </div>
       </div>

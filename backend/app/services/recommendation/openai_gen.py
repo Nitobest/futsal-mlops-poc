@@ -129,9 +129,13 @@ class RecommendationGenerator:
 
         # --- Effectiveness section ---
         eff = shot.effectiveness
-        zone_desc = ZONE_DESCRIPTIONS.get(shot.impact_zone or "", shot.impact_zone or "desconocida")
+        zone_desc = ZONE_DESCRIPTIONS.get(shot.impact_zone or "", shot.impact_zone or "desconocida (pendiente indicación humana)")
         score = eff.numeric_value if eff else "N/A"
-        is_goal = "SÍ" if (eff and eff.is_goal) else "NO"
+        
+        if eff:
+            is_goal = "SÍ (Confirmado por el jugador)" if eff.is_goal else "NO (Confirmado por el jugador)"
+        else:
+            is_goal = "SÍ (Solo basado en Predicción Biomecánica ML)" if pred_label == "GOOD" else "NO (Solo Predicción ML)"
 
         # --- Rules section ---
         issues = rules.get("issues_detected", [])

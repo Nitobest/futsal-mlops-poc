@@ -87,4 +87,5 @@ export interface ShotDetail {
   recommendation?: RecommendationData;
   evaluation?: EvaluationData;
   is_goal_probability?: number;
+  is_simulated?: boolean;
 }

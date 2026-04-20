@@ -15,7 +15,7 @@ import { Button } from '../components/atoms/Button';
 export default function Home() {
   const [file, setFile] = useState<File | null>(null);
   const [selectedZone, setSelectedZone] = useState<string | null>(null);
-  const { analyze, setZone, status, result, error, progressMessage, reset } = useShotAnalysis();
+  const { analyze, simulate, setZone, status, result, error, progressMessage, reset } = useShotAnalysis();
 
   const isIdle = status === 'idle';
   const isProcessing = ['uploading', 'processing', 'analyzed', 'finalizing'].includes(status);
@@ -107,6 +107,7 @@ export default function Home() {
                     onFileSelect={setFile}
                     onClear={() => setFile(null)}
                     onAnalyze={() => file && analyze(file)}
+                    onSimulate={simulate}
                     disabled={!isIdle}
                   />
                 </div>

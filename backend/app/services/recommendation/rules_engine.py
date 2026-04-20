@@ -15,14 +15,15 @@ from app.domain.models.shot import Shot
 THRESHOLDS = {
     # Knee angle at impact: < 1.8 rad (~103°) suggests over-flexion
     "impact_right_knee_angle": {"min": 1.8, "issue": "over_flexion_knee"},
-    # Peak leg angular velocity: > 4.0 rad/s → good explosive power
+    # Peak leg angular velocity: < 4.0 rad/s → poor explosive power (Changed to < instead of > because >4 is good, wait)
+    # Wait, the rule previously checked if it was < min. "min": 4.0 means if val < 4.0 -> triggered.
     "peak_vel_delta_right_leg_angle": {"min": 4.0, "issue": "low_leg_power"},
-    # Range of motion of torso: > 0.6 rad → excessive trunk rotation
-    "rom_torso_angle": {"max": 0.6, "issue": "excess_torso_rotation"},
+    # Range of motion of torso: > 0.8 rad → excessive trunk rotation
+    "rom_torso_angle": {"max": 0.8, "issue": "excess_torso_rotation"},
     # Center of mass stability (swing phase): high variance →  poor balance
-    "swing_center_mass_y_norm": {"max": 0.15, "issue": "poor_balance"},
-    # Timing of peak leg velocity: > 0.8 → kick too late in the motion
-    "timing_peak_delta_right_leg_angle": {"max": 0.8, "issue": "late_kick_timing"},
+    "swing_center_mass_y_norm": {"max": 0.25, "issue": "poor_balance"},
+    # Timing of peak leg velocity: > 0.85 → kick too late in the motion
+    "timing_peak_delta_right_leg_angle": {"max": 0.85, "issue": "late_kick_timing"},
 }
 
 FEEDBACK_MESSAGES = {

@@ -87,12 +87,12 @@ class ProcessingPipeline:
             shot.biomechanics = prediction.get("feature_vector", {})
             shot.classification = self._build_classification(shot_id, prediction)
 
-            # ── Step 3: Score using actual zone (if provided) or predicted ─
+            # ── Step 3: Score using actual zone (if provided) ─
             logger.info("[%s] Step 3 — Scoring...", shot_id)
-            zone = shot.impact_zone or (
-                "upper_left" if prediction.get("is_goal_predicted") else "out_of_goal"
-            )
-            shot.effectiveness = self.scoring_svc.get_score(shot_id, zone)
+            if shot.impact_zone:
+                shot.effectiveness = self.scoring_svc.get_score(shot_id, shot.impact_zone)
+            else:
+                shot.effectiveness = None
             shot.status = ShotStatus.ANALYZED
             self.repo.save(shot)
 
@@ -191,3 +191,45 @@ class ProcessingPipeline:
                 f"Variables más influyentes: {', '.join(prediction.get('top_features', {}).keys())}."
             ),
         )
+
+    def process_simulated_shot(self, shot_id: UUID, profile_id: str):
+        """Processes a completely synthetic shot, bypassing YOLO and Model Inference."""
+        from app.services.simulation.profiles import get_simulation_profile
+        
+        shot = self.repo.get_by_id(shot_id)
+        if not shot:
+            logger.error("[%s] Simulated shot not found.", shot_id)
+            return
+
+        try:
+            logger.info("[%s] Step 1 & 2 bypassed: Loading Simulated Profile (%s)", shot_id, profile_id)
+            shot.status = ShotStatus.PROCESSING
+            self.repo.save(shot)
+
+            profile = get_simulation_profile(profile_id)
+            shot.biomechanics = profile["features"]
+            
+            is_goal = profile["label"] == "good_technique"
+            
+            from app.domain.models.shot import TechnicalClass
+            shot.classification = TechnicalClass(
+                shot_id=shot_id,
+                predicted_label=TechnicalCategory.GOOD if is_goal else TechnicalCategory.NEEDS_IMPROVEMENT,
+                confidence=0.99,
+                top_features={"synthetic_injection": 1.0},
+                explanation=profile["description"]
+            )
+
+            shot.effectiveness = None # Esperando confirmación humana
+            shot.is_simulated = True
+
+            shot.status = ShotStatus.ANALYZED
+            self.repo.save(shot)
+            logger.info("[%s] Passing simulated shot to Recommendation Engine...", shot_id)
+
+            self.generate_recommendation_and_evaluate(shot)
+
+        except Exception as exc:
+            logger.error("[%s] Simulation Pipeline failed: %s", shot_id, exc, exc_info=True)
+            shot.status = ShotStatus.FAILED
+            self.repo.save(shot)

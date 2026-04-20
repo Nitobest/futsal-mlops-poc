@@ -45,6 +45,25 @@ async def upload_video(
     
     return shot
 
+@router.post("/simulate", response_model=ShotSchema, status_code=201)
+async def simulate_video(
+    profile_id: str,
+    background_tasks: BackgroundTasks,
+    repo: ShotFileRepository = Depends(get_repo),
+    pipeline: ProcessingPipeline = Depends(get_pipeline)
+):
+    """Crea un tiro falso con datos biomecánicos inyectados para probar el RAG."""
+    shot_id = uuid4()
+    
+    # We create a fake shot instance
+    shot = Shot(id=shot_id, video_id=f"SIMULATED_{profile_id}.mp4", status=ShotStatus.QUEUED, is_simulated=True)
+    repo.save(shot)
+    
+    # Send to simulation pipeline
+    background_tasks.add_task(pipeline.process_simulated_shot, shot_id, profile_id)
+    
+    return shot
+
 @router.patch("/{shot_id}/zone", response_model=ShotSchema)
 async def update_shot_zone(
     shot_id: UUID,

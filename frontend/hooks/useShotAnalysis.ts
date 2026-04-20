@@ -33,6 +33,22 @@ export function useShotAnalysis() {
     }
   };
 
+  const simulate = async (profileId: string) => {
+    setStatus('uploading');
+    setProgressMessage('Inyectando vector biomecánico simulado...');
+    setError(null);
+    try {
+      const resp = await axios.post(`${API_BASE}/shots/simulate?profile_id=${profileId}`);
+      setShotId(resp.data.id);
+      setStatus('processing');
+      setProgressMessage('Revisando reglas e inyectando al LLM (Modo Simulación)...');
+    } catch (err: any) {
+      console.error(err);
+      setStatus('failed');
+      setError('Error al inyectar el simulador.');
+    }
+  };
+
   const reset = () => {
     setStatus('idle');
     setShotId(null);
@@ -93,5 +109,5 @@ export function useShotAnalysis() {
     }
   };
 
-  return { analyze, setZone, status, result, error, progressMessage, reset };
+  return { analyze, simulate, setZone, status, result, error, progressMessage, reset };
 }

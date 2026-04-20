@@ -2,7 +2,7 @@ import React from 'react';
 import { Upload, FileVideo, X } from 'lucide-react';
 import { Button } from '../atoms/Button';
 
-export const Dropzone = ({ onFileSelect, file, onClear, onAnalyze, disabled }: any) => {
+export const Dropzone = ({ onFileSelect, file, onClear, onAnalyze, onSimulate, disabled }: any) => {
   return (
     <div className="space-y-4">
       <div className={`relative group transition-all duration-500 ${disabled ? 'opacity-50 grayscale' : ''}`}>
@@ -49,6 +49,20 @@ export const Dropzone = ({ onFileSelect, file, onClear, onAnalyze, disabled }: a
         <Button onClick={onAnalyze} className="w-full h-12 uppercase tracking-wide">
           Iniciar Análisis Biomecánico
         </Button>
+      )}
+
+      {/* Simulator Interface */}
+      {!file && !disabled && (
+        <div className="pt-6 border-t border-slate-100 flex flex-col gap-3">
+            <h4 className="text-[10px] uppercase text-slate-400 font-bold tracking-widest text-center">Inyectar Casos Clínicos Simulados</h4>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                <Button className="text-xs bg-slate-100 text-slate-600 hover:bg-slate-200" onClick={() => onSimulate('perfect_technique')}>✨ Técnica Perfecta</Button>
+                <Button className="text-xs bg-red-50 text-red-600 hover:bg-red-100" onClick={() => onSimulate('over_flexion')}>Rodilla Flectada</Button>
+                <Button className="text-xs bg-orange-50 text-orange-600 hover:bg-orange-100" onClick={() => onSimulate('poor_balance')}>Inestabilidad</Button>
+                <Button className="text-xs bg-yellow-50 text-yellow-600 hover:bg-yellow-100" onClick={() => onSimulate('low_power')}>Sin Fuerza</Button>
+                <Button className="text-xs bg-amber-50 text-amber-600 hover:bg-amber-100" onClick={() => onSimulate('torso_rotation')}>Giro Excesivo</Button>
+            </div>
+        </div>
       )}
     </div>
   );

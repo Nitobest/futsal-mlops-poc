@@ -81,6 +81,7 @@ class ShotBase(BaseModel):
     impact_zone: Optional[str] = None
     ball_center_x: Optional[float] = None
     ball_center_y: Optional[float] = None
+    is_simulated: bool = False
 
 
 class ShotCreate(ShotBase):
