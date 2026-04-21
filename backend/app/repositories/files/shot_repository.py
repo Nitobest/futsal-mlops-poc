@@ -74,7 +74,8 @@ class ShotFileRepository:
                 "explanation": shot.classification.explanation
             } if shot.classification else None,
             "biomechanics": shot.biomechanics,
-            "recommendation": shot.recommendation
+            "recommendation": shot.recommendation,
+            "evaluation": shot.evaluation
         }
 
     def _deserialize_shot(self, data: dict) -> Shot:
@@ -109,4 +110,5 @@ class ShotFileRepository:
             
         shot.biomechanics = data.get("biomechanics")
         shot.recommendation = data.get("recommendation")
+        shot.evaluation = data.get("evaluation")
         return shot
