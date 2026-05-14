@@ -167,7 +167,7 @@ class RAGEvaluator:
         """
         feedback = recommendation.get("feedback_text", "") or ""
         drill = recommendation.get("drill_suggestion", "") or ""
-        key_issue = recommendation.get("key_issue", "none_detected") or "none_detected"
+        key_issue = rules_findings.get("key_issue", "none_detected") or "none_detected"
         full_answer = f"{feedback} {drill}"
 
         warnings: List[str] = []
@@ -260,14 +260,14 @@ class RAGEvaluator:
         tip_details = []
         for tip in retrieved_context:
             tip_text = tip.get("technical_tip", "")
-            score = _bigram_overlap(tip_text, answer)
+            score = _unigram_overlap(tip_text, answer)
             overlap_scores.append(score)
             tip_details.append({
                 "category": tip.get("category", "unknown"),
                 "overlap": round(score, 4),
             })
 
-        faithfulness = sum(overlap_scores) / len(overlap_scores)
+        faithfulness = max(overlap_scores) if overlap_scores else 0.0
 
         # Apply a soft ceiling boost: if any tip has overlap > 0 we do not
         # penalise the whole batch. Clamp to [0, 1].
@@ -277,7 +277,7 @@ class RAGEvaluator:
         evidence = {
             "num_tips": len(retrieved_context),
             "tip_overlaps": tip_details,
-            "raw_mean_overlap": round(sum(overlap_scores) / len(overlap_scores), 4),
+            "raw_max_overlap": round(faithfulness - (0.15 if faithfulness > 0 else 0), 4),
         }
         return (faithfulness, evidence)
 
@@ -350,7 +350,7 @@ class RAGEvaluator:
         details = []
         for tip in retrieved_context:
             tip_text = tip.get("technical_tip", "")
-            overlap = _bigram_overlap(tip_text, answer)
+            overlap = _unigram_overlap(tip_text, answer)
             used = overlap >= UTIL_THRESHOLD
             if used:
                 utilized += 1

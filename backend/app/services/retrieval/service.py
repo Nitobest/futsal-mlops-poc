@@ -25,7 +25,7 @@ class RetrievalService:
             
         self.embedding_fn = embedding_functions.OpenAIEmbeddingFunction(
             api_key=api_key,
-            model_name="text-embedding-3-small"
+            model_name="text-embedding-3-large"
         )
         
         # Init ChromaDB Persistent Client
