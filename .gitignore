@@ -166,3 +166,10 @@ backend/data/chroma_db/
 .gemini/
 .specify/
 specs/
+
+# MLOps
+mlruns/
+mlartifacts/
+*.db
+backend/mlruns/
+backend/mlartifacts/
