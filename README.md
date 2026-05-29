@@ -2,6 +2,27 @@
 
 ![Status](https://img.shields.io/badge/Status-Active-success) ![Python](https://img.shields.io/badge/Python-3.13-blue) ![Next.js](https://img.shields.io/badge/Next.js-14-black) ![FastAPI](https://img.shields.io/badge/FastAPI-0.109-009688) ![AI](https://img.shields.io/badge/AI-YOLOv11%20%7C%20RAG%20%7C%20LLM-purple)
 
+> ### 📦 ¿Vienes a evaluar el POC de MLOps de la materia CI/CD?
+> Estás en el repositorio del Trabajo de Grado completo. **El entregable de la materia CI/CD es una rama y un subdirectorio específicos:**
+>
+> - **Rama:** `dev-mlops`
+> - **Documentación específica del POC:** **[`backend/README_MLOPS.md`](./backend/README_MLOPS.md)** ← empezá por acá
+> - **Arrancar todo en 2 comandos:**
+>   ```bash
+>   cd backend
+>   uv venv --python 3.11 .venv && uv pip install --python .venv/bin/python -r requirements-poc.txt
+>   ./demo_setup.sh start
+>   ```
+> - **URLs tras el arranque:**
+>   - Streamlit (UI) → http://localhost:8501
+>   - FastAPI Swagger → http://localhost:8000/docs
+>   - MLflow Registry → http://localhost:5050
+>   - `/metrics` Prometheus → http://localhost:8000/metrics
+> - **Tests:** `MLFLOW_TRACKING_URI="sqlite:///mlflow_test.db" pytest tests/ -v` (10/10 verdes)
+> - **CI:** [![CI](https://github.com/Nitobest/futsal-mlops-poc/actions/workflows/ci.yml/badge.svg?branch=dev-mlops)](https://github.com/Nitobest/futsal-mlops-poc/actions)
+
+---
+
 **FIBA-UAO** es una plataforma end-to-end de inteligencia artificial deportiva diseñada para el análisis biomecánico de tiros en fútbol sala. Desarrollado como **Trabajo de Grado para la Maestría en Inteligencia Artificial en la Universidad Autónoma de Occidente (UAO)**.
 
 Este proyecto híbrido fusiona modelos deterministas, Machine Learning clásico (Computer Vision) y Generative AI (RAG + LLMs) para actuar como un asistente de *coaching* técnico-táctico automatizado.
