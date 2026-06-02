@@ -104,6 +104,3 @@ npm run dev
 
 ---
 
-## 📜 Licencia y Autoría
-
-Desarrollado por **Daniela Gómez** y **Manuel Enrique Luna** como componente práctico para la disertación de Tesis de Grado — Maestría en Inteligencia Artificial. *Queda restringido el uso comercial de los modelos pre-entrenados sin previa autorización académica de la institución.*
